@@ -38,7 +38,13 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15-intel   # 14 GB RAM; the 7 GB arm64 runners OOM on RN builds
+    # ExpoModulesJSI ships a Package.swift with swift-tools-version 6.2. The
+    # Xcode 16.4 default on macos-15 cannot parse it, so its nested xcodebuild
+    # dies with "Could not resolve package dependencies" and the whole archive
+    # fails at "[CP-User] Build ExpoModulesJSI xcframework". macOS 26 images
+    # ship Xcode 26. "-intel" keeps 4 CPU / 14 GB RAM (the arm64 standard
+    # runners only have 7 GB and OOM on React Native builds).
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env:
       CI: 1
@@ -47,6 +53,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Select Xcode 26 and print toolchain
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$XCODE" ]; then
+            echo "Selecting $XCODE"
+            sudo xcode-select -s "$XCODE/Contents/Developer"
+          else
+            echo "No Xcode_26*.app found; keeping the image default"
+          fi
+          xcodebuild -version
+          xcrun swift --version | head -3
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -152,13 +170,18 @@ jobs:
             else
               echo "(xcodebuild.log not produced)"
             fi
+            echo "=== error context (surrounding lines) ==="
+            if [ -f "$LOG" ]; then
+              grep -nA 20 -B 4 -E 'Could not resolve package dependencies|error:|ARCHIVE FAILED' "$LOG" | tail -n 200 || true
+            fi
             echo "=== xcodebuild tail (last 250 lines) ==="
             [ -f "$LOG" ] && tail -n 250 "$LOG" || true
           } > diagnostics.txt
+          { [ -f "$LOG" ] && cp "$LOG" "$OUT/xcodebuild.log"; } || true
           git init -q
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add diagnostics.txt
+          git add -A
           git commit -qm "Diagnostics for run ${{ github.run_id }}"
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
           git push -q --force origin HEAD:refs/heads/ci-logs
