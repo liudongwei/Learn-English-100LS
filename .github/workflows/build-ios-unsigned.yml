@@ -1,0 +1,150 @@
+# Build an UNSIGNED iOS IPA from this Expo (managed / CNG) project.
+#
+# Why this job exists:
+#   - The repo has no ios/ directory: Expo generates it with `expo prebuild`,
+#     and Expo REFUSES to generate the iOS project on Windows. A GitHub macOS
+#     runner is therefore the only free Mac available for this project.
+#   - The IPA is meant for local re-signing with Sideloadly + a free Apple ID.
+#     It is NOT an App Store / TestFlight / ad hoc build; those still require a
+#     paid Apple Developer Program membership.
+#
+# Free-account constraints (Sideloadly FAQ):
+#   - signature valid 7 days, then re-sign with the SAME Apple ID + bundle ID
+#   - max 3 sideloaded apps on a device, max 10 App IDs per rolling 7 days
+#   - Windows needs the standalone (non-Microsoft-Store) iTunes + iCloud
+#   - iOS 16+ needs Developer Mode and trusting the developer profile
+#
+# Keep the bundle ID fixed when re-signing. Changing it creates a new sandbox
+# and loses the AsyncStorage progress and the imported video in Documents/media.
+#
+# Triggers: manual "Run workflow" button, or a push that changes this file /
+# app.json / package files. Ordinary App.tsx edits do NOT start a 25-min build.
+
+name: Build Unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-ios-unsigned.yml'
+      - 'mobile/app.json'
+      - 'mobile/package.json'
+      - 'mobile/package-lock.json'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel   # 14 GB RAM; the 7 GB arm64 runners OOM on RN builds
+    timeout-minutes: 60
+    env:
+      CI: 1
+      EXPO_NO_TELEMETRY: 1
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install JS dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Generate iOS native project (Expo CNG)
+        working-directory: mobile
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Install CocoaPods
+        working-directory: mobile/ios
+        run: pod install
+
+      - name: Detect workspace and scheme
+        working-directory: mobile/ios
+        run: |
+          set -euo pipefail
+          WS=$(find . -maxdepth 1 -name '*.xcworkspace' -type d | head -1)
+          if [ -n "$WS" ]; then
+            FLAG=-workspace
+          else
+            WS=$(find . -maxdepth 1 -name '*.xcodeproj' -type d | head -1)
+            FLAG=-project
+          fi
+          test -n "$WS"
+          echo "PROJECT_FLAG=$FLAG" >> "$GITHUB_ENV"
+          echo "PROJECT_PATH=$PWD/${WS#./}" >> "$GITHUB_ENV"
+          SCHEME=$(xcodebuild -list -json "$FLAG" "$WS" | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)
+          info = d.get("workspace") or d.get("project")
+          schemes = info["schemes"]
+          # workspace schemes also expose Pods / React helpers; pick the app one
+          usable = [s for s in schemes if "Pods" not in s and not s.startswith("EX")]
+          print(usable[0] if usable else schemes[0])
+          ')
+          echo "SCHEME=$SCHEME" >> "$GITHUB_ENV"
+          echo "Detected: $FLAG $WS / scheme=$SCHEME"
+          xcodebuild -list "$FLAG" "$WS"
+
+      - name: Archive without code signing
+        working-directory: mobile/ios
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            "$PROJECT_FLAG" "$PROJECT_PATH" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/Unsigned.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= \
+            DEVELOPMENT_TEAM= \
+            CODE_SIGN_STYLE=Manual \
+            2>&1 | tee xcodebuild.log
+
+      - name: Show xcodebuild failure summary
+        if: failure()
+        working-directory: mobile/ios
+        run: |
+          if [ -f xcodebuild.log ]; then
+            echo "::group::xcodebuild last 80 lines"
+            tail -n 80 xcodebuild.log
+            echo "::endgroup::"
+            echo "::group::error lines"
+            grep -nE 'error:|❌|FAILED|failed with exit' xcodebuild.log | tail -n 40 || true
+            echo "::endgroup::"
+          fi
+
+      - name: Pack unsigned IPA
+        run: |
+          set -euo pipefail
+          APPS="$GITHUB_WORKSPACE/mobile/ios/build/Unsigned.xcarchive/Products/Applications"
+          echo "Archive contents:"; ls -la "$APPS"
+          APP=$(find "$APPS" -maxdepth 1 -name '*.app' -type d | head -1)
+          test -n "$APP"
+          mkdir -p "$GITHUB_WORKSPACE/ipa/Payload"
+          # Rename to ASCII: the Expo app name is Chinese and zip/Sideloadly
+          # handle non-ASCII .app names unreliably. The directory name can be
+          # changed freely; the executable is resolved via Info.plist.
+          cp -R "$APP" "$GITHUB_WORKSPACE/ipa/Payload/100LS.app"
+          echo "Bundle info:"
+          plutil -p "$GITHUB_WORKSPACE/ipa/Payload/100LS.app/Info.plist" \
+            | grep -E 'CFBundle(Identifier|Executable|DisplayName|ShortVersion|Version)' || true
+          cd "$GITHUB_WORKSPACE/ipa"
+          zip -qry "$GITHUB_WORKSPACE/100LS-unsigned.ipa" Payload
+          ls -lh "$GITHUB_WORKSPACE/100LS-unsigned.ipa"
+          unzip -l "$GITHUB_WORKSPACE/100LS-unsigned.ipa" | tail -n 3
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: 100LS-unsigned-ipa
+          path: 100LS-unsigned.ipa
+          retention-days: 7
