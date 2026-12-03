@@ -32,7 +32,9 @@ on:
       - 'mobile/package-lock.json'
 
 permissions:
-  contents: read
+  # "write" is only used by the diagnostics step to push an error summary to
+  # the throwaway ci-logs branch, so failures can be inspected without a PAT.
+  contents: write
 
 jobs:
   build:
@@ -120,7 +122,46 @@ jobs:
             echo "::group::error lines"
             grep -nE 'error:|❌|FAILED|failed with exit' xcodebuild.log | tail -n 40 || true
             echo "::endgroup::"
+            {
+              echo "## xcodebuild failed (run ${{ github.run_id }})"
+              echo '```'
+              grep -nE 'error:|❌|FAILED|failed with exit' xcodebuild.log | tail -n 40 || true
+              tail -n 60 xcodebuild.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Publish diagnostics to ci-logs branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          LOG="$GITHUB_WORKSPACE/mobile/ios/xcodebuild.log"
+          OUT=/tmp/ls100-diag
+          mkdir -p "$OUT"
+          cd "$OUT"
+          {
+            echo "run_id=${{ github.run_id }} attempt=${{ github.run_attempt }} commit=${{ github.sha }}"
+            echo "node=$(node -v)  $(xcodebuild -version | tr '\n' ' ')"
+            echo "=== ios project ==="
+            ls -la "$GITHUB_WORKSPACE/mobile/ios" | head -40
+            echo "=== xcodebuild error lines (last 120) ==="
+            if [ -f "$LOG" ]; then
+              grep -nE 'error:|❌|FAILED|failed with exit|Code Sign|signing|Provisioning' "$LOG" | tail -n 120 || true
+            else
+              echo "(xcodebuild.log not produced)"
+            fi
+            echo "=== xcodebuild tail (last 250 lines) ==="
+            [ -f "$LOG" ] && tail -n 250 "$LOG" || true
+          } > diagnostics.txt
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diagnostics.txt
+          git commit -qm "Diagnostics for run ${{ github.run_id }}"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git push -q --force origin HEAD:refs/heads/ci-logs
 
       - name: Pack unsigned IPA
         run: |
