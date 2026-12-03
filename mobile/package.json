@@ -1,0 +1,41 @@
+{
+  "name": "ls100-mobile",
+  "version": "1.0.1",
+  "main": "index.ts",
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "~58.1.0",
+    "expo-audio": "~58.0.12",
+    "expo-blur": "~58.0.6",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.15",
+    "expo-splash-screen": "~58.0.15",
+    "expo-status-bar": "~58.0.5",
+    "expo-system-ui": "~58.0.7",
+    "expo-video": "~58.0.14",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "lint": "expo lint",
+    "build:ios:preview": "eas build --platform ios --profile preview",
+    "build:ios:store": "eas build --platform ios --profile production",
+    "build:android:preview": "eas build --platform android --profile preview",
+    "build:android:store": "eas build --platform android --profile production",
+    "build:all:preview": "eas build --platform all --profile preview",
+    "submit:ios": "eas submit --platform ios --profile production"
+  },
+  "private": true
+}
