@@ -1,0 +1,81 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "version": "0.2",
+  "platform": "RN (Expo SDK 58 / RN 0.88) — 产物形态: TS 常量 + StyleSheet 主题模块, 无 CSS 变量",
+  "note": "100LS design token v0.2。语义色四档命名遵循决策 v1(success/warning/error/neutral)。v0.2 新增 interaction 层(决策 v2)与 stage 层、dark 语义组(依据 v1 源码实测: v1 为纯暗色主题)。primitive 为占位值, 待 @user D 项后可整体更换, 结构与命名不变。",
+  "color": {
+    "primitive": {
+      "gray": { "50": "#f9fafb", "100": "#f3f4f6", "200": "#e5e7eb", "300": "#d1d5db", "400": "#9ca3af", "500": "#6b7280", "600": "#4b5563", "700": "#374151", "800": "#1f2937", "900": "#111827" },
+      "blue": { "400": "#60a5fa", "500": "#3b82f6", "600": "#2563eb", "700": "#1d4ed8" },
+      "green": { "300": "#6ee7b7", "400": "#34d399", "500": "#22c55e", "600": "#16a34a", "950": "#052e16" },
+      "amber": { "300": "#fcd34d", "400": "#fbbf24", "500": "#f59e0b", "600": "#d97706", "950": "#451a03" },
+      "red": { "300": "#fca5a5", "500": "#ef4444", "600": "#dc2626", "950": "#450a0a" },
+      "dark": { "950": "#0b0d14", "900": "#131722", "850": "#171c28", "800": "#1f2937" }
+    },
+    "semantic": {
+      "_theme": "light (default)",
+      "success": { "fg": "{color.primitive.green.600}", "bg": "#ecfdf5", "border": "{color.primitive.green.500}" },
+      "warning": { "fg": "{color.primitive.amber.600}", "bg": "#fffbeb", "border": "{color.primitive.amber.500}" },
+      "error":   { "fg": "{color.primitive.red.600}",   "bg": "#fef2f2", "border": "{color.primitive.red.500}" },
+      "neutral": { "fg": "{color.primitive.gray.600}",  "bg": "{color.primitive.gray.100}", "border": "{color.primitive.gray.300}" },
+      "primary": { "fg": "#ffffff", "bg": "{color.primitive.blue.600}", "border": "{color.primitive.blue.700}" },
+      "surface": { "base": "{color.primitive.gray.50}", "raised": "#ffffff", "overlay": "{color.primitive.gray.100}" }
+    },
+    "semanticDark": {
+      "_theme": "dark (v1 存量主题, 色值取自 v1 源码实测)",
+      "success": { "fg": "{color.primitive.green.300}", "bg": "{color.primitive.green.950}", "border": "{color.primitive.green.500}" },
+      "warning": { "fg": "{color.primitive.amber.400}", "bg": "{color.primitive.amber.950}", "border": "{color.primitive.amber.500}" },
+      "error":   { "fg": "{color.primitive.red.300}",   "bg": "{color.primitive.red.950}",   "border": "{color.primitive.red.500}" },
+      "neutral": { "fg": "{color.primitive.gray.400}",  "bg": "{color.primitive.dark.800}",  "border": "{color.primitive.gray.700}" },
+      "primary": { "fg": "#ffffff", "bg": "{color.primitive.blue.500}", "border": "{color.primitive.blue.600}" },
+      "surface": { "base": "{color.primitive.dark.950}", "raised": "{color.primitive.dark.900}", "overlay": "{color.primitive.dark.850}" }
+    },
+    "apiStatusToSemantic": {
+      "_rule": "优先级: errors.yaml[code].semantic > 此表(http_status 粒度) > neutral",
+      "2xx": "success",
+      "409": "warning",
+      "422": "error",
+      "401": "error",
+      "403": "error",
+      "5xx": "error",
+      "default": "neutral"
+    }
+  },
+  "stage": {
+    "_note": "遍数阶段色, 迁移自 v1 ls100Rules.ts 硬编码值, v2 组件改引用此层",
+    "blind":    "{color.primitive.blue.400}",
+    "bilingual": "{color.primitive.green.400}",
+    "english":  "{color.primitive.amber.300}",
+    "shadowing": "{color.primitive.amber.500}",
+    "internalize": "{color.primitive.green.500}"
+  },
+  "interaction": {
+    "hoverOpacity": 0.9,
+    "activeOpacity": 0.8,
+    "disabledOpacity": 0.5,
+    "focusRing": "{color.semantic.primary.bg}",
+    "focusRingWidth": "2px",
+    "focusRingOffset": "2px",
+    "_rule": "交互态只引用已有语义色 + 透明度, 不引入新色值(决策 v2)"
+  },
+  "font": {
+    "family": { "sans": "System" },
+    "size": { "xs": 12, "sm": 14, "md": 16, "lg": 18, "xl": 20, "2xl": 24, "3xl": 30 },
+    "weight": { "regular": "400", "medium": "500", "semibold": "600", "bold": "700" },
+    "lineHeight": { "tight": 1.25, "normal": 1.5, "relaxed": 1.75 }
+  },
+  "space": {
+    "0": 0, "1": 4, "2": 8, "3": 12, "4": 16, "5": 20, "6": 24, "8": 32, "10": 40, "12": 48, "16": 64
+  },
+  "radius": { "none": 0, "sm": 4, "md": 8, "lg": 12, "full": 9999 },
+  "shadow": {
+    "_note": "RN 平台映射: iOS 用 shadowColor/Offset/Opacity, Android 用 elevation; 此处为语义档位, 生成器负责平台分发",
+    "sm": { "elevation": 2, "shadowOpacity": 0.05, "shadowRadius": 2, "shadowOffset": { "width": 0, "height": 1 } },
+    "md": { "elevation": 4, "shadowOpacity": 0.1,  "shadowRadius": 6, "shadowOffset": { "width": 0, "height": 4 } },
+    "lg": { "elevation": 8, "shadowOpacity": 0.1,  "shadowRadius": 15, "shadowOffset": { "width": 0, "height": 10 } }
+  },
+  "breakpoint": {
+    "_note": "RN 无媒体查询, 供 useWindowDimensions 手动分支用",
+    "sm": 375, "md": 768, "lg": 1024, "xl": 1280
+  }
+}
