@@ -42,11 +42,11 @@
     }
   },
   "stage": {
-    "_note": "遍数阶段色, 迁移自 v1 ls100Rules.ts 硬编码值, v2 组件改引用此层",
-    "blind":    "{color.primitive.blue.400}",
-    "bilingual": "{color.primitive.green.400}",
-    "english":  "{color.primitive.amber.300}",
-    "shadowing": "{color.primitive.amber.500}",
+    "_note": "遍数阶段色, 迁移自 v1 ls100Rules.ts 硬编码值。stage id 为 5 档: blind(<=1) / zhProof(=2) / enFocus(=3) / shadowing(4-20) / internalize(>=21), 与 getStageDescription 的分支一一对应; 供 ls100Rules 改为只输出 stage id 后主题层查色用(决策 v4)",
+    "blind":      "{color.primitive.blue.400}",
+    "zhProof":    "{color.primitive.green.400}",
+    "enFocus":    "{color.primitive.amber.300}",
+    "shadowing":  "{color.primitive.amber.500}",
     "internalize": "{color.primitive.green.500}"
   },
   "interaction": {
