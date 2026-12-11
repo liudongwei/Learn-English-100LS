@@ -1,6 +1,6 @@
 # 100LS v2 接口用例骨架（核心组）
 
-> 状态：骨架 v1（结构 + 断言锚点就位）。**可执行条件：v2 服务端实现后**（当前 server 仍为 v1 单条写死路由，端点契约见 `server/api-spec/endpoints.md` @ 9ca7877）。
+> 状态：骨架 v1（结构 + 断言锚点就位）。**可执行条件：v2 服务端实现后**（当前 server 仍为 v1 单条写死路由，端点契约见 `server/api-spec/endpoints.md` @ 5cc0982 v2，sceneIndex 一律 0 基）。
 > 单一来源：载荷断言 = endpoints.md；错误码/语义档/test-id 后缀 = errors.yaml @ 55f2f36 经 `mobile/src/api/errors.ts` @ 5527c62 导出（`resolveSemantic` / `errorTestSuffix` / `apiErrors` / `fieldErrors`）；不手抄。
 > 覆盖度口径（qa/test-strategy.md §2）：本文件 = 核心组，进分母；optional 组另立 `api-cases-optional.md`，冻结不铺。
 
@@ -41,7 +41,7 @@
 | E3-5 | POST passNumber=0 / 101 | 422 字段级 P0102（同上断言形态） |
 | E3-6 | POST stageId 非法 | 422 字段级 P0103 |
 | E3-7 | POST weakCueIds 含片外 cue | 422 字段级 W0101 |
-| E3-8 | 并发写冲突 | 409；`resolveSemantic(409)` = warning（**显式 YAML 声明，不走 fallback**——G3 断言）；UI test-id `alert--warning--409` |
+| E3-8 | 并发写冲突 | 409；`resolveSemantic(409)` = warning（**显式 YAML 声明，不走 fallback**——G3 断言）；UI test-id `alert--warning--409`。**渲染时机按组件规格 §9（0a2487e）**：自动恢复成功 = 静默（零 alert）、重试仍冲突 = surfaced 一次——机器兜底 = `tests/client` S5/S5b |
 | E3-9 | POST weakCueIds 全量替换语义 | 写 [1,2,3] 再写 [2]，回读 == [2]（幂等全量替换，契约 notes 口径） |
 
 ## E4 `GET /media/{movieId}`（媒体分发）
@@ -65,7 +65,7 @@
 | id | 条件 | 断言 |
 | --- | --- | --- |
 | M1 | v1 AsyncStorage 进度数据载入 v2 | 场景进度/薄弱句完整读出，字段无损 |
-| M2 | 场景序号基址映射 | v1 `index`（1 基）→ v2 `sceneIndex`（0 基）按 `index - 1` 映射，全 28 幕逐一断言 |
+| M2 | 场景序号基址映射 | v1 `index`（1 基）→ v2 `sceneIndex`（0 基）按 `index - 1` 映射（endpoints.md v2 notes 钉死），全 28 幕逐一断言。**两层分写不混层**：契约层（本组）验 0 基；UI 文案层验 1 基展示数字（"Scene 1–28"、数字条显示）——UI 文案断言归组件矩阵 / UI 回归，不在本节 |
 | M3 | 迁移后继续学习 | 迁移数据可被 v2 写入路径正常更新（M1 读 + E3 写闭环） |
 
 ## 负向确认集（决策 v6 正式必测项）

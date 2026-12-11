@@ -7,6 +7,11 @@
  *
  * 基准：mobile/src/api/client.ts + errors.ts @ a_plan a6d216a（断言值全部引用生成产物，不手抄）。
  *
+ * ⚠️ S5/S5b 是 `design/component-states.md` §9（0a2487e）的**目标态断言**：
+ * 自动恢复成功 = 全程零 alert；重试仍冲突 = surfaced warning 恰好一次。
+ * @frontend 的 saveProgress 静默路径改动落地前，这两节**红是预期的**（spec-pending，不算回归），
+ * 转绿条件 = @frontend 报 commit 后重跑全绿。
+ *
  * 运行（同 tests/pure/，仓库 mobile/ 目录跑 tsc，根目录跑 node）：
  *   cd mobile && ./node_modules/.bin/tsc ../tests/client/api-client.test.ts \
  *     --outDir ../.tests-build --module commonjs --target es2020 --skipLibCheck --ignoreConfig --types node
@@ -117,7 +122,7 @@ async function main() {
   check('S4 fields 透传', errors[0]?.fields?.[0]?.code === 'P0101');
 }
 
-// ---- 5. 409 重试序列：POST → GET → POST 共 3 次（冒烟场景 5）----
+// ---- 5. 409 自动恢复成功 = 静默（组件规格 §9：POST 409 → GET → POST 200 全程零 alert）----
 {
   calls.length = 0;
   let errors: ApiClientError[] = [];
@@ -131,9 +136,25 @@ async function main() {
   const updatedAt = await saveProgress('notting-hill', body);
   eq('S5 updatedAt 取重试结果', updatedAt, '2026-12-05T14:30:00+08:00');
   eq('S5 调用序列 POST,GET,POST', calls.map((c) => c.method), ['POST', 'GET', 'POST']);
-  // 行为快照：409 自动重试路径上 onError 仍会被触发一次（warning 档）——UI 是否该对瞬时冲突静默，
-  // 属 @ui-designer/@pm 决策；此处先钉住现状，改行为必须过评审 + 更新本断言。
-  eq('S5 409 触发 onError x1 (warning)', [errors.length, errors[0]?.semantic], [1, resolveSemantic(409, 409)]);
+  eq('S5 自动恢复成功 = 全程零 alert（spec §9，待 @frontend 静默改动转绿）', errors.length, 0);
+}
+
+// ---- 5b. 409 surfaced 路径：重试后仍冲突 → warning alert 恰好一次（组件规格 §9）----
+{
+  calls.length = 0;
+  let errors: ApiClientError[] = [];
+  registerApiInterceptors({ onError: (e) => errors.push(e) });
+  const body: ProgressWriteBody = { sceneIndex: 2, passNumber: 6, stageId: 'shadowing', cueIndex: 10, currentTimeMs: 123000, weakCueIds: [1] };
+  mockFetch([
+    { status: 409, body: { code: 409, message: '进度写入冲突' } },
+    { status: 200, body: { data: { movieId: 'notting-hill', scenes: [] } } },
+    { status: 409, body: { code: 409, message: '进度写入冲突' } },
+  ]);
+  let thrown: unknown;
+  try { void (await saveProgress('notting-hill', body)); } catch (e) { thrown = e; }
+  check('S5b 重试失败抛 ApiClientError(409)', thrown instanceof ApiClientError && (thrown as ApiClientError).code === 409);
+  // UI 侧对应渲染：semantic.warning.* 路径（D 换值后与 primary 同色相但路径不同，断言查路径）+ test-id alert--warning--409
+  eq('S5b surfaced warning 恰好一次（spec §9，待 @frontend 改动转绿）', [errors.length, errors[0]?.semantic, errors[0]?.testSuffix], [1, resolveSemantic(409, 409), errorTestSuffix(409)]);
 }
 
 // ---- 6. 断网 → neutral 档 + 本地优先（冒烟场景 6）----
