@@ -6,7 +6,11 @@
   "scripts": {
     "split": "tsx src/cli.ts",
     "split:ai": "tsx src/cli.ts --ai",
-    "dev": "tsx watch src/server.ts"
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test __tests__/srtParser.test.ts __tests__/sceneSplitter.test.ts __tests__/server.test.ts __tests__/sliceApi.test.ts"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.1",

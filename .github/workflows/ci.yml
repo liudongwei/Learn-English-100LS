@@ -1,0 +1,76 @@
+name: CI Quality Gates
+
+on:
+  push:
+    branches:
+      - main
+      - b_plan
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server Typecheck & Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: TypeScript typecheck
+        working-directory: server
+        run: npx tsc --noEmit
+
+      - name: Run unit & HTTP tests
+        working-directory: server
+        run: npm test
+
+  mobile:
+    name: Mobile Typecheck, Lint & Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: TypeScript typecheck
+        working-directory: mobile
+        run: npx tsc --noEmit
+
+      - name: Expo ESLint check
+        working-directory: mobile
+        run: npx expo lint
+
+      - name: Run unit & contract tests
+        working-directory: mobile
+        run: npm test

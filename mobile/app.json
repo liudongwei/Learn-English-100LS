@@ -62,7 +62,8 @@
             "backgroundColor": "#0B1F1C"
           }
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "extra": {
       "eas": {

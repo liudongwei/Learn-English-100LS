@@ -1,34 +1,253 @@
 {
   "$schema": "https://design-tokens.github.io/community-group/format/",
-  "version": "0.2",
+  "version": "0.3",
   "platform": "RN (Expo SDK 58 / RN 0.88) — 产物形态: TS 常量 + StyleSheet 主题模块, 无 CSS 变量",
-  "note": "100LS design token v0.2。语义色四档命名遵循决策 v1(success/warning/error/neutral)。v0.2 新增 interaction 层(决策 v2)与 stage 层、dark 语义组(依据 v1 源码实测: v1 为纯暗色主题)。primitive 为占位值, 待 @user D 项后可整体更换, 结构与命名不变。",
+  "note": "100LS design token v0.3 (Phase 1 基线，依据 PM 锁定决策 D1/D2 与 v6 原型融合方案)。确立 Dark-only 暗色基线（semanticDark 为主消费组，semantic 保留浅色结构槽位）；主色由 Blue 切换为 Amber (#F59E0B / fg #1A1206)，新增 Emerald 通勤色与 5 档深海表面色；补全 text/border/overlay/mastered/touchTarget 语义层；清理 Web px 单位；修正 Blue (#2563EB) 与 Danger (#DC2626) 及次级文字 (#8B94AD) 至 WCAG AA >= 4.5:1。",
   "color": {
     "primitive": {
-      "gray": { "50": "#f9fafb", "100": "#f3f4f6", "200": "#e5e7eb", "300": "#d1d5db", "400": "#9ca3af", "500": "#6b7280", "600": "#4b5563", "700": "#374151", "800": "#1f2937", "900": "#111827" },
-      "blue": { "400": "#60a5fa", "500": "#3b82f6", "600": "#2563eb", "700": "#1d4ed8" },
-      "green": { "300": "#6ee7b7", "400": "#34d399", "500": "#22c55e", "600": "#16a34a", "950": "#052e16" },
-      "amber": { "300": "#fcd34d", "400": "#fbbf24", "500": "#f59e0b", "600": "#d97706", "950": "#451a03" },
-      "red": { "300": "#fca5a5", "500": "#ef4444", "600": "#dc2626", "950": "#450a0a" },
-      "dark": { "950": "#0b0d14", "900": "#131722", "850": "#171c28", "800": "#1f2937" }
+      "white": "#ffffff",
+      "black": "#000000",
+      "gray": {
+        "50": "#f9fafb",
+        "100": "#f3f4f6",
+        "200": "#e5e7eb",
+        "300": "#d1d5db",
+        "400": "#9ca3af",
+        "500": "#6b7280",
+        "600": "#4b5563",
+        "700": "#374151",
+        "800": "#1f2937",
+        "900": "#111827"
+      },
+      "slate": {
+        "50": "#f4f6fb",
+        "300": "#cbd5e1",
+        "400": "#8b94ad",
+        "450": "#828ca8"
+      },
+      "navy": {
+        "950": "#070b16",
+        "900": "#0b1120",
+        "850": "#101830",
+        "800": "#131a2e",
+        "775": "#19223a",
+        "750": "#1a2340",
+        "700": "#232c47",
+        "600": "#334066"
+      },
+      "dark": {
+        "950": "#070b16",
+        "900": "#131a2e",
+        "850": "#101830",
+        "800": "#1a2340"
+      },
+      "blue": {
+        "400": "#60a5fa",
+        "500": "#3b82f6",
+        "600": "#2563eb",
+        "700": "#1d4ed8"
+      },
+      "emerald": {
+        "300": "#6ee7b7",
+        "400": "#34d399",
+        "500": "#10b981",
+        "600": "#059669",
+        "950": "#06231a",
+        "975": "#0a1f18"
+      },
+      "green": {
+        "300": "#6ee7b7",
+        "400": "#34d399",
+        "500": "#10b981",
+        "600": "#059669",
+        "950": "#052e16"
+      },
+      "amber": {
+        "50": "#fffbeb",
+        "300": "#fcd34d",
+        "400": "#fbbf24",
+        "500": "#f59e0b",
+        "600": "#d97706",
+        "950": "#451a03",
+        "975": "#1a1206"
+      },
+      "red": {
+        "50": "#fef2f2",
+        "300": "#fca5a5",
+        "400": "#f87171",
+        "500": "#ef4444",
+        "600": "#dc2626",
+        "950": "#450a0a"
+      }
     },
     "semantic": {
-      "_theme": "light (default)",
-      "success": { "fg": "{color.primitive.green.600}", "bg": "#ecfdf5", "border": "{color.primitive.green.500}" },
-      "warning": { "fg": "{color.primitive.amber.600}", "bg": "#fffbeb", "border": "{color.primitive.amber.500}" },
-      "error":   { "fg": "{color.primitive.red.600}",   "bg": "#fef2f2", "border": "{color.primitive.red.500}" },
-      "neutral": { "fg": "{color.primitive.gray.600}",  "bg": "{color.primitive.gray.100}", "border": "{color.primitive.gray.300}" },
-      "primary": { "fg": "#ffffff", "bg": "{color.primitive.blue.600}", "border": "{color.primitive.blue.700}" },
-      "surface": { "base": "{color.primitive.gray.50}", "raised": "#ffffff", "overlay": "{color.primitive.gray.100}" }
+      "_theme": "light (reserved slot — v2.0 为 Dark-only 基线，保留浅色语义结构供后续扩展)",
+      "success": {
+        "fg": "{color.primitive.emerald.600}",
+        "bg": "#ecfdf5",
+        "border": "{color.primitive.emerald.500}",
+        "solidBg": "{color.primitive.emerald.600}",
+        "solidFg": "{color.primitive.white}"
+      },
+      "warning": {
+        "fg": "{color.primitive.amber.600}",
+        "bg": "{color.primitive.amber.50}",
+        "border": "{color.primitive.amber.500}"
+      },
+      "error": {
+        "fg": "{color.primitive.red.600}",
+        "bg": "{color.primitive.red.50}",
+        "border": "{color.primitive.red.500}",
+        "solidBg": "{color.primitive.red.600}",
+        "solidFg": "{color.primitive.white}"
+      },
+      "neutral": {
+        "fg": "{color.primitive.gray.600}",
+        "bg": "{color.primitive.gray.100}",
+        "border": "{color.primitive.gray.300}"
+      },
+      "info": {
+        "fg": "{color.primitive.white}",
+        "bg": "{color.primitive.blue.600}",
+        "border": "{color.primitive.blue.700}"
+      },
+      "primary": {
+        "fg": "{color.primitive.amber.975}",
+        "bg": "{color.primitive.amber.500}",
+        "border": "{color.primitive.amber.600}"
+      },
+      "mastered": {
+        "fg": "{color.primitive.amber.600}",
+        "bg": "{color.primitive.amber.50}",
+        "border": "{color.primitive.amber.500}",
+        "solidBg": "{color.primitive.amber.500}",
+        "solidFg": "{color.primitive.amber.975}"
+      },
+      "surface": {
+        "base": "{color.primitive.gray.50}",
+        "canvas": "{color.primitive.gray.50}",
+        "chrome": "{color.primitive.white}",
+        "sheet": "{color.primitive.white}",
+        "raised": "{color.primitive.white}",
+        "overlay": "{color.primitive.gray.100}",
+        "elevated": "{color.primitive.gray.100}",
+        "commute": "#ecfdf5"
+      },
+      "text": {
+        "primary": "{color.primitive.gray.900}",
+        "secondary": "{color.primitive.gray.600}",
+        "muted": "{color.primitive.gray.500}",
+        "onPrimary": "{color.primitive.amber.975}",
+        "onSuccess": "{color.primitive.white}",
+        "onDanger": "{color.primitive.white}",
+        "onInfo": "{color.primitive.white}",
+        "onToast": "{color.primitive.white}"
+      },
+      "border": {
+        "subtle": "{color.primitive.gray.200}",
+        "default": "{color.primitive.gray.300}",
+        "strong": "{color.primitive.gray.400}",
+        "focus": "{color.primitive.amber.500}"
+      },
+      "overlay": {
+        "backdrop": "rgba(0, 0, 0, 0.50)",
+        "videoCaption": "rgba(7, 11, 22, 0.84)",
+        "trackBg": "rgba(17, 24, 39, 0.12)",
+        "tickMark": "rgba(17, 24, 39, 0.28)",
+        "pressLight": "rgba(0, 0, 0, 0.06)",
+        "pressDark": "rgba(0, 0, 0, 0.14)",
+        "toastBg": "{color.primitive.gray.900}"
+      }
     },
     "semanticDark": {
-      "_theme": "dark (v1 存量主题, 色值取自 v1 源码实测)",
-      "success": { "fg": "{color.primitive.green.300}", "bg": "{color.primitive.green.950}", "border": "{color.primitive.green.500}" },
-      "warning": { "fg": "{color.primitive.amber.400}", "bg": "{color.primitive.amber.950}", "border": "{color.primitive.amber.500}" },
-      "error":   { "fg": "{color.primitive.red.300}",   "bg": "{color.primitive.red.950}",   "border": "{color.primitive.red.500}" },
-      "neutral": { "fg": "{color.primitive.gray.400}",  "bg": "{color.primitive.dark.800}",  "border": "{color.primitive.gray.700}" },
-      "primary": { "fg": "#ffffff", "bg": "{color.primitive.blue.500}", "border": "{color.primitive.blue.600}" },
-      "surface": { "base": "{color.primitive.dark.950}", "raised": "{color.primitive.dark.900}", "overlay": "{color.primitive.dark.850}" }
+      "_theme": "dark (active default — 100LS Dark-only 深海暗色 + 琥珀金主色基线)",
+      "success": {
+        "fg": "{color.primitive.emerald.300}",
+        "bg": "{color.primitive.emerald.975}",
+        "border": "{color.primitive.emerald.500}",
+        "solidBg": "{color.primitive.emerald.500}",
+        "solidFg": "{color.primitive.emerald.950}",
+        "softBg": "rgba(16, 185, 129, 0.14)",
+        "softBorder": "rgba(16, 185, 129, 0.40)"
+      },
+      "warning": {
+        "fg": "{color.primitive.amber.300}",
+        "bg": "{color.primitive.amber.950}",
+        "border": "{color.primitive.amber.500}",
+        "softBg": "rgba(245, 158, 11, 0.14)",
+        "softBorder": "rgba(245, 158, 11, 0.42)"
+      },
+      "error": {
+        "fg": "{color.primitive.red.300}",
+        "bg": "{color.primitive.red.950}",
+        "border": "{color.primitive.red.500}",
+        "solidBg": "{color.primitive.red.600}",
+        "solidFg": "{color.primitive.white}",
+        "softBg": "rgba(239, 68, 68, 0.14)",
+        "softBorder": "rgba(239, 68, 68, 0.42)"
+      },
+      "neutral": {
+        "fg": "{color.primitive.slate.400}",
+        "bg": "{color.primitive.navy.750}",
+        "border": "{color.primitive.navy.700}"
+      },
+      "info": {
+        "fg": "{color.primitive.white}",
+        "bg": "{color.primitive.blue.600}",
+        "border": "{color.primitive.blue.700}",
+        "softBg": "rgba(37, 99, 235, 0.18)",
+        "softBorder": "rgba(96, 165, 250, 0.45)"
+      },
+      "primary": {
+        "fg": "{color.primitive.amber.975}",
+        "bg": "{color.primitive.amber.500}",
+        "border": "{color.primitive.amber.600}",
+        "softBg": "rgba(245, 158, 11, 0.16)",
+        "softBorder": "rgba(245, 158, 11, 0.45)"
+      },
+      "mastered": {
+        "_note": "100 遍达成终态专属徽章色 (completed >= 100)",
+        "fg": "{color.primitive.amber.300}",
+        "bg": "{color.primitive.amber.950}",
+        "border": "{color.primitive.amber.400}",
+        "solidBg": "{color.primitive.amber.500}",
+        "solidFg": "{color.primitive.amber.975}"
+      },
+      "surface": {
+        "base": "{color.primitive.navy.950}",
+        "canvas": "{color.primitive.navy.950}",
+        "chrome": "{color.primitive.navy.900}",
+        "sheet": "{color.primitive.navy.850}",
+        "raised": "{color.primitive.navy.800}",
+        "overlay": "{color.primitive.navy.750}",
+        "elevated": "{color.primitive.navy.750}",
+        "commute": "{color.primitive.emerald.975}"
+      },
+      "text": {
+        "primary": "{color.primitive.slate.50}",
+        "secondary": "{color.primitive.slate.400}",
+        "muted": "{color.primitive.slate.450}",
+        "onPrimary": "{color.primitive.amber.975}",
+        "onSuccess": "{color.primitive.emerald.950}",
+        "onDanger": "{color.primitive.white}",
+        "onInfo": "{color.primitive.white}",
+        "onToast": "{color.primitive.navy.800}"
+      },
+      "border": {
+        "subtle": "{color.primitive.navy.775}",
+        "default": "{color.primitive.navy.700}",
+        "strong": "{color.primitive.navy.600}",
+        "focus": "{color.primitive.amber.500}"
+      },
+      "overlay": {
+        "backdrop": "rgba(0, 0, 0, 0.65)",
+        "videoCaption": "rgba(7, 11, 22, 0.84)",
+        "trackBg": "rgba(255, 255, 255, 0.12)",
+        "tickMark": "rgba(255, 255, 255, 0.28)",
+        "pressLight": "rgba(255, 255, 255, 0.08)",
+        "pressDark": "rgba(0, 0, 0, 0.16)",
+        "toastBg": "{color.primitive.white}"
+      }
     },
     "apiStatusToSemantic": {
       "_rule": "优先级: errors.yaml[code].semantic > 此表(http_status 粒度) > neutral",
@@ -42,40 +261,137 @@
     }
   },
   "stage": {
-    "_note": "遍数阶段色, 迁移自 v1 ls100Rules.ts 硬编码值。stage id 为 5 档: blind(<=1) / zhProof(=2) / enFocus(=3) / shadowing(4-20) / internalize(>=21), 与 getStageDescription 的分支一一对应; 供 ls100Rules 改为只输出 stage id 后主题层查色用(决策 v4)",
-    "blind":      "{color.primitive.blue.400}",
-    "zhProof":    "{color.primitive.green.400}",
-    "enFocus":    "{color.primitive.amber.300}",
-    "shadowing":  "{color.primitive.amber.500}",
-    "internalize": "{color.primitive.green.500}"
+    "_note": "100LS 阶段语义色（决策 v4 + D2）。ls100Rules.ts 只输出 stageId，主题层按此映射查色：blind(<=1) / zhProof(=2) / enFocus(=3) / shadowing(4-20) / internalize(21-99) / mastered(>=100)。",
+    "blind": "{color.primitive.blue.400}",
+    "zhProof": "{color.primitive.emerald.400}",
+    "enFocus": "{color.primitive.amber.400}",
+    "shadowing": "{color.primitive.amber.500}",
+    "internalize": "{color.primitive.emerald.500}",
+    "mastered": "{color.primitive.amber.300}"
+  },
+  "stageSurface": {
+    "_note": "各阶段胶囊徽章的软背景与边框色，消除组件内 `${color}20` 拼串硬编码。",
+    "blind": {
+      "bg": "rgba(96, 165, 250, 0.16)",
+      "border": "rgba(96, 165, 250, 0.45)"
+    },
+    "zhProof": {
+      "bg": "rgba(52, 211, 153, 0.16)",
+      "border": "rgba(52, 211, 153, 0.45)"
+    },
+    "enFocus": {
+      "bg": "rgba(251, 191, 36, 0.16)",
+      "border": "rgba(251, 191, 36, 0.45)"
+    },
+    "shadowing": {
+      "bg": "rgba(245, 158, 11, 0.16)",
+      "border": "rgba(245, 158, 11, 0.45)"
+    },
+    "internalize": {
+      "bg": "rgba(16, 185, 129, 0.16)",
+      "border": "rgba(16, 185, 129, 0.45)"
+    },
+    "mastered": {
+      "bg": "{color.primitive.amber.950}",
+      "border": "{color.primitive.amber.400}"
+    }
   },
   "interaction": {
     "hoverOpacity": 0.9,
     "activeOpacity": 0.8,
     "disabledOpacity": 0.5,
-    "focusRing": "{color.semantic.primary.bg}",
-    "focusRingWidth": "2px",
-    "focusRingOffset": "2px",
-    "_rule": "交互态只引用已有语义色 + 透明度, 不引入新色值(决策 v2)"
+    "focusRing": "{color.semanticDark.primary.bg}",
+    "focusRingWidth": 2,
+    "focusRingOffset": 2,
+    "_rule": "交互态只引用已有语义色 + 透明度，不引入新色值(决策 v2)；RN 数值均采用纯数字，无 px 单位"
+  },
+  "touchTarget": {
+    "_note": "iOS HIG / Material 移动端人机工程最小触控热区标准（pt/dp）",
+    "min": 44,
+    "comfortable": 48,
+    "playButton": 64
   },
   "font": {
-    "family": { "sans": "System" },
-    "size": { "xs": 12, "sm": 14, "md": 16, "lg": 18, "xl": 20, "2xl": 24, "3xl": 30 },
-    "weight": { "regular": "400", "medium": "500", "semibold": "600", "bold": "700" },
-    "lineHeight": { "tight": 1.25, "normal": 1.5, "relaxed": 1.75 }
+    "family": {
+      "sans": "System",
+      "mono": "Menlo"
+    },
+    "size": {
+      "_note": "正文字号严格收口至 >= 12（xs）；tabular-nums 应用于所有计时/百分比/计数显示",
+      "xs": 12,
+      "sm": 14,
+      "md": 16,
+      "lg": 18,
+      "xl": 20,
+      "hero": 22,
+      "2xl": 24,
+      "3xl": 30
+    },
+    "weight": {
+      "regular": "400",
+      "medium": "500",
+      "semibold": "600",
+      "bold": "700",
+      "extrabold": "800"
+    },
+    "lineHeight": {
+      "tight": 1.25,
+      "normal": 1.5,
+      "relaxed": 1.75
+    }
   },
   "space": {
-    "0": 0, "1": 4, "2": 8, "3": 12, "4": 16, "5": 20, "6": 24, "8": 32, "10": 40, "12": 48, "16": 64
+    "0": 0,
+    "1": 4,
+    "2": 8,
+    "3": 12,
+    "4": 16,
+    "5": 20,
+    "6": 24,
+    "8": 32,
+    "10": 40,
+    "12": 48,
+    "16": 64
   },
-  "radius": { "none": 0, "sm": 4, "md": 8, "lg": 12, "full": 9999 },
+  "radius": {
+    "_note": "v0.3 升级为贴合 v6 圆润卡片体系的 7 档圆角（0/4/8/12/16/24/9999）",
+    "none": 0,
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "full": 9999
+  },
   "shadow": {
-    "_note": "RN 平台映射: iOS 用 shadowColor/Offset/Opacity, Android 用 elevation; 此处为语义档位, 生成器负责平台分发",
-    "sm": { "elevation": 2, "shadowOpacity": 0.05, "shadowRadius": 2, "shadowOffset": { "width": 0, "height": 1 } },
-    "md": { "elevation": 4, "shadowOpacity": 0.1,  "shadowRadius": 6, "shadowOffset": { "width": 0, "height": 4 } },
-    "lg": { "elevation": 8, "shadowOpacity": 0.1,  "shadowRadius": 15, "shadowOffset": { "width": 0, "height": 10 } }
+    "_note": "RN 平台映射: iOS 用 shadowColor/Offset/Opacity/Radius, Android 用 elevation",
+    "sm": {
+      "elevation": 2,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.18,
+      "shadowRadius": 3,
+      "shadowOffset": { "width": 0, "height": 1 }
+    },
+    "md": {
+      "elevation": 6,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.28,
+      "shadowRadius": 8,
+      "shadowOffset": { "width": 0, "height": 4 }
+    },
+    "lg": {
+      "elevation": 12,
+      "shadowColor": "#000000",
+      "shadowOpacity": 0.42,
+      "shadowRadius": 16,
+      "shadowOffset": { "width": 0, "height": 10 }
+    }
   },
   "breakpoint": {
     "_note": "RN 无媒体查询, 供 useWindowDimensions 手动分支用",
-    "sm": 375, "md": 768, "lg": 1024, "xl": 1280
+    "sm": 375,
+    "md": 768,
+    "lg": 1024,
+    "xl": 1280
   }
 }

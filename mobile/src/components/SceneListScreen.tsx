@@ -1,48 +1,65 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
-  FlatList,
-  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { MediaSourceConfig, Movie100LSData, MovieScene } from '../types/ls100';
-import { formatMs, getStageDescription } from '../utils/ls100Rules';
+import type {
+  LastSessionState,
+  MediaSourceConfig,
+  Movie100LSData,
+  MovieScene,
+  PlayerMode,
+  SceneProgressSnapshot,
+} from '../types/ls100';
+import {
+  computeOverallProgress,
+  formatMs,
+  getStageByCompleted,
+} from '../utils/ls100Rules';
+import { useTheme } from '../theme';
+import { AppPressable, StatusBanner } from './ui';
+import { ScenePager } from './ScenePager';
 
-interface SceneListScreenProps {
+export interface SceneListScreenProps {
   movie: Movie100LSData;
   sceneWatches: Record<string, number>;
-  weakCueCount: number;
+  sceneProgress: Record<string, SceneProgressSnapshot>;
+  lastSession: LastSessionState | null;
   mediaConfig: MediaSourceConfig;
   mediaWarning?: string | null;
-  onSelectScene: (scene: MovieScene, mode: 'video' | 'audio') => void;
+  onDismissMediaWarning?: () => void;
+  onSelectScene: (scene: MovieScene, mode: PlayerMode) => void;
   onOpenSetup: () => void;
-  onOpenWeakCues: () => void;
 }
 
 export function SceneListScreen({
   movie,
   sceneWatches,
-  weakCueCount,
+  sceneProgress,
+  lastSession,
   mediaConfig,
   mediaWarning,
+  onDismissMediaWarning,
   onSelectScene,
   onOpenSetup,
-  onOpenWeakCues,
 }: SceneListScreenProps) {
-  const totalCompleted = movie.scenes.reduce(
-    (sum, s) => sum + (sceneWatches[s.id] ?? 0),
-    0
-  );
-  const avgWatch = movie.scenes.length
-    ? (totalCompleted / movie.scenes.length).toFixed(1)
-    : '0.0';
-  const overallPct = Math.min(
-    100,
-    Math.round((totalCompleted / (movie.scenes.length * 100)) * 100)
-  );
+  const theme = useTheme();
+  const { width } = useWindowDimensions();
+  const isTablet = width >= theme.breakpoint.md;
+
+  const { avgWatch, overallPct } = useMemo(() => {
+    const totalCompleted = movie.scenes.reduce(
+      (sum, s) => sum + (sceneWatches[s.id] ?? 0),
+      0
+    );
+    return computeOverallProgress(movie.scenes.length, totalCompleted);
+  }, [movie.scenes, sceneWatches]);
+
   const hasMedia = Boolean(
     mediaConfig.videoUri ||
       mediaConfig.lanVideoUrl ||
@@ -50,260 +67,444 @@ export function SceneListScreen({
       mediaConfig.lanAudioUrl
   );
 
-  return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.hero}>
-        <View style={styles.heroTop}>
-          <View>
-            <Text style={styles.kicker}>100LS 电影精听跟读</Text>
-            <Text style={styles.movieTitle}>
-              {movie.title} · {movie.titleEn}
-            </Text>
-          </View>
-          <View style={styles.heroActions}>
-            <Pressable style={styles.iconBtn} onPress={onOpenWeakCues}>
-              <Ionicons name="bookmark-outline" size={18} color="#FBBF24" />
-              <Text style={styles.iconBtnText}>{weakCueCount}</Text>
-            </Pressable>
-            <Pressable style={styles.iconBtn} onPress={onOpenSetup}>
-              <Ionicons name="folder-open-outline" size={18} color="#F3F4F6" />
-              <Text style={styles.iconBtnText}>媒资/校准</Text>
-            </Pressable>
-          </View>
-        </View>
+  const resumeScene = useMemo<MovieScene | null>(() => {
+    if (movie.scenes.length === 0) return null;
+    if (lastSession) {
+      const matched = movie.scenes.find((s) => s.id === lastSession.sceneId);
+      if (matched) return matched;
+    }
+    const firstActive = movie.scenes.find((s) => {
+      const p = sceneProgress[s.id];
+      return Boolean(p && (p.positionMs > 0 || p.coveragePct > 0));
+    });
+    if (firstActive) return firstActive;
+    const firstIncomplete = movie.scenes.find(
+      (s) => (sceneWatches[s.id] ?? 0) < 100
+    );
+    return firstIncomplete ?? movie.scenes[0];
+  }, [lastSession, movie.scenes, sceneProgress, sceneWatches]);
 
-        <View style={styles.progressPanel}>
-          <View style={styles.progressRow}>
-            <Text style={styles.progressLabel}>
-              {movie.totalScenes} 个场景 · {movie.totalCues} 句对白
-            </Text>
-            <Text style={styles.progressValue}>
-              均 {avgWatch} / 100 遍 ({overallPct}%)
-            </Text>
-          </View>
-          <View style={styles.progressTrack}>
+  const resumeCompleted = resumeScene ? (sceneWatches[resumeScene.id] ?? 0) : 0;
+  const resumeStage = getStageByCompleted(resumeCompleted);
+  const resumeProgress = resumeScene ? sceneProgress[resumeScene.id] : undefined;
+  const hasResumePoint = Boolean(
+    resumeProgress &&
+      (resumeProgress.positionMs > 0 || resumeProgress.coveragePct > 0)
+  );
+  const resumeAbsMs =
+    resumeScene && resumeProgress
+      ? Math.min(
+          resumeScene.endMs,
+          resumeScene.startMs + Math.max(0, resumeProgress.positionMs)
+        )
+      : resumeScene?.startMs ?? 0;
+
+  return (
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme.colors.surface.canvas }]}
+      edges={['top']}
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: theme.space[6] },
+          isTablet && styles.tabletContainer,
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Top Header & Progress Summary */}
+        <View style={styles.headerSection}>
+          <Text
+            style={{
+              color: theme.colors.primary.bg,
+              fontSize: theme.font.size.sm,
+              fontWeight: theme.font.weight.bold,
+              letterSpacing: 0.4,
+            }}
+          >
+            100LS 电影精听跟读
+          </Text>
+          <Text
+            style={{
+              color: theme.colors.text.primary,
+              fontSize: theme.font.size.hero,
+              fontWeight: theme.font.weight.extrabold,
+              marginTop: theme.space[1],
+            }}
+            numberOfLines={2}
+          >
+            {movie.title} · {movie.titleEn}
+          </Text>
+
+          <View
+            style={[
+              styles.progressPanel,
+              {
+                backgroundColor: theme.colors.surface.raised,
+                borderColor: theme.colors.border.default,
+                borderRadius: theme.radius.lg,
+                padding: theme.space[3],
+                marginTop: theme.space[3],
+              },
+            ]}
+          >
+            <View style={styles.progressRow}>
+              <Text
+                style={{
+                  color: theme.colors.text.secondary,
+                  fontSize: theme.font.size.xs,
+                }}
+              >
+                {movie.totalScenes} 个场景 · {movie.totalCues} 句对白
+              </Text>
+              <Text
+                style={{
+                  color: theme.colors.primary.bg,
+                  fontSize: theme.font.size.xs,
+                  fontWeight: theme.font.weight.bold,
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                均 {avgWatch} / 100 遍 ({overallPct}%)
+              </Text>
+            </View>
+
             <View
               style={[
-                styles.progressFill,
-                { width: `${Math.max(2, overallPct)}%` },
+                styles.progressTrack,
+                {
+                  backgroundColor: theme.colors.overlay.trackBg,
+                  borderRadius: theme.radius.full,
+                },
               ]}
-            />
-          </View>
-          {!hasMedia ? (
-            <Pressable style={styles.mediaBanner} onPress={onOpenSetup}>
-              <Ionicons name="information-circle-outline" size={16} color="#F59E0B" />
-              <Text style={styles.mediaBannerText}>
-                尚未导入本地 MP4/M4A，点此导入或配置局域网流（当前可先体验字幕定时跟读）
-              </Text>
-            </Pressable>
-          ) : null}
-          {mediaWarning ? (
-            <Pressable style={styles.warningBanner} onPress={onOpenSetup}>
-              <Ionicons name="warning-outline" size={16} color="#FCA5A5" />
-              <Text style={styles.warningBannerText}>{mediaWarning}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
-
-      <FlatList
-        data={movie.scenes}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => {
-          const completed = sceneWatches[item.id] ?? 0;
-          const nextWatch = completed + 1;
-          const stage = getStageDescription(nextWatch);
-          const pct = Math.min(100, completed);
-
-          return (
-            <View style={styles.card}>
-              <Pressable
-                style={styles.cardMain}
-                onPress={() => onSelectScene(item, 'video')}
-              >
-                <View style={styles.cardHeader}>
-                  <Text style={styles.sceneTitle}>{item.title}</Text>
-                  <View
-                    style={[
-                      styles.stagePill,
-                      { borderColor: stage.color, backgroundColor: `${stage.color}20` },
-                    ]}
-                  >
-                    <Text style={[styles.stageText, { color: stage.color }]}>
-                      即将第 {nextWatch} 遍
-                    </Text>
-                  </View>
-                </View>
-
-                <Text style={styles.summary} numberOfLines={1}>
-                  {item.summary}
-                </Text>
-
-                <View style={styles.cardMetaRow}>
-                  <Text style={styles.metaText}>
-                    {formatMs(item.startMs)} - {formatMs(item.endMs)} · {item.durationSec}s ·{' '}
-                    {item.cueCount}句
-                  </Text>
-                  <Text style={styles.watchText}>已刷 {completed}/100</Text>
-                </View>
-
-                <View style={styles.miniTrack}>
-                  <View style={[styles.miniFill, { width: `${pct}%` }]} />
-                </View>
-              </Pressable>
-
-              <View style={styles.cardFooter}>
-                <Pressable
-                  style={[styles.modeBtn, styles.videoBtn]}
-                  onPress={() => onSelectScene(item, 'video')}
-                >
-                  <Ionicons name="videocam-outline" size={15} color="#111827" />
-                  <Text style={styles.videoBtnText}>视频精学</Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.modeBtn, styles.audioBtn]}
-                  onPress={() => onSelectScene(item, 'audio')}
-                >
-                  <Ionicons name="headset-outline" size={15} color="#10B981" />
-                  <Text style={styles.audioBtnText}>通勤音频</Text>
-                </Pressable>
-              </View>
+            >
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    width: `${overallPct > 0 ? Math.max(2, overallPct) : 0}%`,
+                    backgroundColor: theme.colors.primary.bg,
+                    borderRadius: theme.radius.full,
+                  },
+                ]}
+              />
             </View>
-          );
-        }}
-      />
+
+            {!hasMedia ? (
+              <StatusBanner
+                tone="warning"
+                icon="information-circle-outline"
+                message="尚未导入本地 MP4/M4A 或局域网流，演示模式不计入真实遍数。"
+                actionLabel="去配置"
+                onAction={onOpenSetup}
+                style={{ marginTop: theme.space[3] }}
+              />
+            ) : null}
+
+            {mediaWarning ? (
+              <StatusBanner
+                tone="error"
+                icon="warning-outline"
+                message={mediaWarning}
+                actionLabel="重新导入"
+                onAction={onOpenSetup}
+                dismissible={Boolean(onDismissMediaWarning)}
+                onDismiss={onDismissMediaWarning}
+                style={{ marginTop: theme.space[2] }}
+              />
+            ) : null}
+          </View>
+        </View>
+
+        {/* Resume Hero Card */}
+        {resumeScene ? (
+          <View
+            style={[
+              styles.heroCard,
+              theme.shadow.md,
+              {
+                backgroundColor: theme.colors.primary.bg,
+                borderRadius: theme.radius.xl,
+                marginHorizontal: theme.space[4],
+                marginTop: theme.space[4],
+                padding: theme.space[4],
+              },
+            ]}
+          >
+            <View style={styles.heroTopRow}>
+              <Ionicons
+                name="play"
+                size={14}
+                color={theme.colors.text.onPrimary}
+              />
+              <Text
+                style={{
+                  color: theme.colors.text.onPrimary,
+                  fontSize: theme.font.size.sm,
+                  fontWeight: theme.font.weight.extrabold,
+                }}
+              >
+                继续学习
+              </Text>
+            </View>
+
+            <Text
+              style={{
+                color: theme.colors.text.onPrimary,
+                fontSize: theme.font.size.hero,
+                fontWeight: theme.font.weight.extrabold,
+                marginTop: theme.space[1],
+              }}
+              numberOfLines={1}
+            >
+              Scene {resumeScene.index} ·{' '}
+              {resumeStage.isMastered ? '已达成 100 遍' : resumeStage.title}
+            </Text>
+
+            <Text
+              style={{
+                color: theme.colors.text.onPrimary,
+                opacity: 0.85,
+                fontSize: theme.font.size.sm,
+                fontWeight: theme.font.weight.semibold,
+                fontVariant: ['tabular-nums'],
+                marginTop: theme.space[1],
+              }}
+              numberOfLines={2}
+            >
+              {hasResumePoint && resumeProgress
+                ? `上次看到 ${formatMs(resumeAbsMs)} / ${formatMs(resumeScene.endMs)} · 本遍覆盖 ${resumeProgress.coveragePct}%`
+                : `已刷 ${resumeCompleted}/100 遍 · ${resumeScene.summary || '点击开始本遍听读'}`}
+            </Text>
+
+            <View style={[styles.heroActions, { marginTop: theme.space[3] }]}>
+              <AppPressable
+                onPress={() => onSelectScene(resumeScene, 'video')}
+                accessibilityLabel={`视频续播 Scene ${resumeScene.index}`}
+                style={[
+                  styles.heroPrimaryBtn,
+                  {
+                    backgroundColor: theme.colors.surface.raised,
+                    borderRadius: theme.radius.lg,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="videocam"
+                  size={18}
+                  color={theme.colors.primary.bg}
+                />
+                <Text
+                  style={{
+                    color: theme.colors.text.primary,
+                    fontSize: theme.font.size.sm,
+                    fontWeight: theme.font.weight.bold,
+                  }}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  视频续播
+                </Text>
+              </AppPressable>
+
+              <AppPressable
+                onPress={() => onSelectScene(resumeScene, 'audio')}
+                accessibilityLabel={`通勤音频续播 Scene ${resumeScene.index}`}
+                style={[
+                  styles.heroSecondaryBtn,
+                  {
+                    backgroundColor: theme.colors.overlay.pressDark,
+                    borderColor: theme.colors.border.onPrimary,
+                    borderRadius: theme.radius.lg,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="headset"
+                  size={18}
+                  color={theme.colors.text.onPrimary}
+                />
+                <Text
+                  style={{
+                    color: theme.colors.text.onPrimary,
+                    fontSize: theme.font.size.sm,
+                    fontWeight: theme.font.weight.bold,
+                  }}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  通勤音频
+                </Text>
+              </AppPressable>
+            </View>
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.emptySceneBox,
+              {
+                backgroundColor: theme.colors.surface.raised,
+                borderColor: theme.colors.border.default,
+                borderRadius: theme.radius.lg,
+                marginHorizontal: theme.space[4],
+                marginTop: theme.space[4],
+                padding: theme.space[5],
+              },
+            ]}
+          >
+            <Text
+              style={{
+                color: theme.colors.text.secondary,
+                fontSize: theme.font.size.sm,
+                textAlign: 'center',
+              }}
+            >
+              当前影片暂无可学习场景。
+            </Text>
+          </View>
+        )}
+
+        {/* Scene Picker Section */}
+        {movie.scenes.length > 0 && resumeScene ? (
+          <View style={{ marginTop: theme.space[5] }}>
+            <View style={styles.pickerHeader}>
+              <Text
+                style={{
+                  color: theme.colors.text.primary,
+                  fontSize: theme.font.size.lg,
+                  fontWeight: theme.font.weight.extrabold,
+                }}
+              >
+                选择场景
+              </Text>
+              <Text
+                style={{
+                  color: theme.colors.text.secondary,
+                  fontSize: theme.font.size.xs,
+                }}
+              >
+                点数字进入 · 左右滑动
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.focusedLine,
+                {
+                  backgroundColor: theme.colors.surface.raised,
+                  borderColor: theme.colors.border.default,
+                  borderRadius: theme.radius.md,
+                  marginHorizontal: theme.space[4],
+                  marginTop: theme.space[2],
+                  paddingHorizontal: theme.space[3],
+                  paddingVertical: 10,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  color: theme.colors.text.primary,
+                  fontSize: theme.font.size.sm,
+                  fontWeight: theme.font.weight.semibold,
+                  fontVariant: ['tabular-nums'],
+                }}
+                numberOfLines={2}
+              >
+                Scene {resumeScene.index} · {formatMs(resumeScene.startMs)}-
+                {formatMs(resumeScene.endMs)} · {resumeScene.cueCount}句 · 已刷{' '}
+                {resumeCompleted}/100
+                {hasResumePoint ? ` · 上次 ${formatMs(resumeAbsMs)}` : ''}
+              </Text>
+            </View>
+
+            <View style={{ marginTop: theme.space[3] }}>
+              <ScenePager
+                scenes={movie.scenes}
+                resumeSceneId={resumeScene.id}
+                sceneWatches={sceneWatches}
+                sceneProgress={sceneProgress}
+                onSelectScene={(scene) => onSelectScene(scene, 'video')}
+              />
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0B0D14' },
-  hero: {
+  container: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  tabletContainer: {
+    width: '100%',
+    maxWidth: 680,
+    alignSelf: 'center',
+  },
+  headerSection: {
     paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#1A2030',
+    paddingTop: 12,
   },
-  heroTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  kicker: { color: '#F59E0B', fontSize: 12, fontWeight: '700', letterSpacing: 0.5 },
-  movieTitle: { color: '#F9FAFB', fontSize: 18, fontWeight: '800', marginTop: 2 },
-  heroActions: { flexDirection: 'row', gap: 8 },
-  iconBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#171C28',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderWidth: 1,
-    borderColor: '#273044',
-  },
-  iconBtnText: { color: '#E5E7EB', fontSize: 12, fontWeight: '600' },
   progressPanel: {
-    marginTop: 12,
-    backgroundColor: '#131722',
-    borderRadius: 12,
-    padding: 12,
     borderWidth: 1,
-    borderColor: '#1F2937',
   },
   progressRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
     marginBottom: 8,
   },
-  progressLabel: { color: '#9CA3AF', fontSize: 12 },
-  progressValue: { color: '#FBBF24', fontSize: 12, fontWeight: '700' },
   progressTrack: {
     height: 6,
-    backgroundColor: '#1F2937',
-    borderRadius: 99,
     overflow: 'hidden',
   },
-  progressFill: { height: '100%', backgroundColor: '#F59E0B', borderRadius: 99 },
-  mediaBanner: {
+  progressFill: {
+    height: '100%',
+  },
+  heroCard: {},
+  heroTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: 10,
-    backgroundColor: 'rgba(245,158,11,0.1)',
-    borderRadius: 8,
-    padding: 8,
   },
-  mediaBannerText: { color: '#FCD34D', fontSize: 11, flex: 1 },
-  warningBanner: {
+  heroActions: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 10,
-    backgroundColor: 'rgba(239,68,68,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(239,68,68,0.35)',
-    borderRadius: 8,
-    padding: 8,
+    gap: 8,
   },
-  warningBannerText: { color: '#FCA5A5', fontSize: 11, flex: 1 },
-  list: { padding: 14, gap: 12, paddingBottom: 32 },
-  card: {
-    backgroundColor: '#131722',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#20283A',
-    overflow: 'hidden',
-  },
-  cardMain: { padding: 14 },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  sceneTitle: { color: '#F9FAFB', fontSize: 15, fontWeight: '700', flex: 1 },
-  stagePill: {
-    borderWidth: 1,
-    borderRadius: 99,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginLeft: 8,
-  },
-  stageText: { fontSize: 11, fontWeight: '700' },
-  summary: { color: '#9CA3AF', fontSize: 13, marginTop: 6 },
-  cardMetaRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 10,
-    marginBottom: 6,
-  },
-  metaText: { color: '#6B7280', fontSize: 12 },
-  watchText: { color: '#D1D5DB', fontSize: 12, fontWeight: '600' },
-  miniTrack: {
-    height: 4,
-    backgroundColor: '#1F2937',
-    borderRadius: 99,
-    overflow: 'hidden',
-  },
-  miniFill: { height: '100%', backgroundColor: '#10B981' },
-  cardFooter: {
-    flexDirection: 'row',
-    borderTopWidth: 1,
-    borderTopColor: '#1E2536',
-  },
-  modeBtn: {
+  heroPrimaryBtn: {
     flex: 1,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
+    paddingHorizontal: 12,
   },
-  videoBtn: { backgroundColor: '#F59E0B' },
-  videoBtnText: { color: '#111827', fontSize: 13, fontWeight: '700' },
-  audioBtn: { backgroundColor: '#161C2A' },
-  audioBtnText: { color: '#10B981', fontSize: 13, fontWeight: '700' },
+  heroSecondaryBtn: {
+    flex: 1,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    borderWidth: 1.5,
+  },
+  emptySceneBox: {
+    borderWidth: 1,
+  },
+  pickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+  },
+  focusedLine: {
+    borderWidth: 1,
+  },
 });
