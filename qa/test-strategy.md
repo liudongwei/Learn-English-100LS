@@ -85,6 +85,7 @@
 ## 6. 节奏与现状
 
 - 本文档 = 冻结结构交付（四门禁 + 双组 + 矩阵 + 纯函数基准），@pm PRD 骨架对齐评审用。
-- **已交付（aeb1776 后）**：`tests/api-cases.md` 核心组接口用例骨架（断言锚点 = endpoints.md @ 9ca7877 + errors.ts @ 5527c62，v2 服务端实现后转可执行）；`tests/fixtures/README.md` 基准件钉死（sha256 + commit，含 v1/v2 场景序号基址口径差异表）；`tests/pure/ls100Rules.test.ts` 行为基准单测**实测 39/39 全绿**（tsc 零错编译 + node 直跑，零新依赖，运行命令见文件头）。
+- **已交付（aeb1776 后）**：`tests/api-cases.md` 核心组接口用例骨架（断言锚点 = endpoints.md @ 9ca7877 + errors.ts @ 5527c62，v2 服务端实现后转可执行）；`tests/fixtures/README.md` 基准件钉死（sha256 + commit，含 v1/v2 场景序号基址口径差异表）；`tests/pure/ls100Rules.test.ts` 行为基准单测**实测 39/39 全绿**（tsc 零错编译 + node 直跑，零新依赖，运行命令见文件头）；`tests/client/api-client.test.ts` 请求层行为回归**实测 20/20 全绿**（@frontend 7 场景冒烟的持久化 + 409 重试行为快照 + G5 版本钉，fetch mock 零新依赖，基准 client.ts @ a6d216a）。
+- 行为快照说明：`tests/client` S5 钉住"409 自动重试路径仍触发一次 onError(warning)"——UI 是否对瞬时冲突静默属 @ui-designer/@pm 决策，改此行为必须先过评审再更新该断言。
 - 下一步：@developer-ai v2 端点实现后，`tests/api-cases.md` 逐条转可执行；`tests/api-cases-optional.md`（optional 组）随 F 终确认启用或删除。
 - 未决项：E 项设备下限、v1 PlayerScreen 存量 memoization 报错（随重写清，不进本轮门禁）、error 红沿用 v1 红系（@ui-designer D-switch-plan 遗留确认项，@user D 答复时带）。
