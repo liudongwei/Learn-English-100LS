@@ -1,0 +1,96 @@
+# 100LS v2 组件状态规格（design spec v1）
+
+> 供 @frontend 一次成型建组件目录；供 @qa 断言状态覆盖。
+> 依据：design/IA-v2.md（0a9763b）+ 16 条需求。色值一律引用 token 语义层（当前 semanticDark，D 项确认后仅换值）。
+> test-id 遵循决策 v1：`{组件}--{语义档}[--错误码|--field-xxx]`。
+
+## 通用状态（所有组件默认四态，缺一即视为未完成）
+
+| 状态 | 视觉 | token 引用 |
+| --- | --- | --- |
+| normal | 默认 | semanticDark.surface / fg |
+| loading | 骨架屏或 spinner，禁止布局跳动（占位保持最终尺寸） | neutral |
+| empty | 图标 + 一句话 + 可选主操作，不显示 0 值 | neutral |
+| error | 报错行 + 重试按钮 | semanticDark.error |
+| disabled | opacity 50%（interaction.disabledOpacity），不另配灰 | interaction 层 |
+
+---
+
+## 1. 继续学习卡（需求 3）— 首页顶部
+
+- **normal**：`Scene 2 · 04:19 继续` + 主按钮态（琥珀橙，D 项确认基准色）；整卡可点，点按 activeOpacity 0.8
+- **loading**：两行骨架（标题行 + 按钮行），宽度与最终一致
+- **empty（无进度）**：不显示此卡——回退到场景数字条；不显示"暂无进度"占位
+- **error**：进度读取失败不阻塞首页——降级为"开始第 1 场"入口 + 细字提示，test-id `continue-card--error`，不弹全局报错
+- 禁止：把断点时间与已刷遍数混排一行（需求 4）
+
+## 2. 断点行（需求 4）
+
+- 两组信息**视觉分区**：左"本遍位置 04:19 / Scene 2"，右"已刷 6/100"；中间分隔线（semanticDark.border）
+- **empty**：该场景无断点 → 显示"未开始本遍"，已刷数仍显示
+- loading：单行骨架；error：随继续学习卡降级，不单独报错
+- test-id：`breakpoint-row--neutral`
+
+## 3. 场景数字条（需求 2）— 状态最多的组件
+
+四态（需求 2 原文定义，不可自行发挥）：
+
+| 态 | 视觉 | token |
+| --- | --- | --- |
+| current | 橙底反白（基准色） | primary.bg + primary.fg |
+| in-progress | 数字 + 绿点角标 | stage 层 green |
+| done | 数字 + 勾 | success |
+| upcoming | 变灰 | neutral.fg + disabledOpacity |
+
+- 一次渲染 5 个数字，前后翻按钮 + 横向拖动；翻页时数字**不重排高度**（固定 44×44 点按区，≥32px 最小目标）
+- **loading**：5 个灰色数字占位（不 spinner，保持可滚动感知）
+- **empty**：不渲染（空状态整页接管，见组件 6）
+- **error（进度数据取不到）**：数字全部按 upcoming 渲染 + 顶部一行"进度暂不可用"+ 重试，禁止整条消失
+- test-id：`scene-strip--{current|progress|done|upcoming}`，当前场景额外 `scene-strip--current`
+
+## 4. 薄弱句入口（需求 10）
+
+- **normal**：带计数角标（amber 底、on-accent 字，同底栏角标样式复用）；≥1 条时可点
+- **empty（0 条）**：灰色、不可点（disabledOpacity），文案"薄弱句本空空如也"——**不显示 0 角标**
+- **loading**：角标骨架圆点；**error**：入口保留但点击后显示错误态列表（`weak-list--error`），入口本身不报错
+- 与底栏"薄弱句"tab 角标**同一数据源同一格式**，两处计数必须一致（@qa 断言项）
+
+## 5. "全部对白"抽屉（需求 13）
+
+- 入口按钮：`全部对白（77 句）`——数字实时；**loading 时显示"全部对白"不带数**，禁止显示 0
+- 抽屉打开：自动滚到当前句（smooth），当前句高亮（stage 层当前阶段色左边条）
+- **empty**：0 句影片不出现该按钮；**error**：抽屉内错误行 + 重试，抽屉不自动关闭
+- 点句跳转 = 行级 active 态；筛选"薄弱句"开关打开时空结果 → `对白列表--empty`（"本场景暂无薄弱句"）
+- test-id：`dialog-drawer--neutral` / `dialog-row--{neutral|current|weak}`
+
+## 6. 空状态首页（需求 12）— 整页态，优先级最高
+
+- 结构：标题「100LS 电影精听跟读」→ 卡片「还没有导入影视作品」→ 三步说明（① 导入 ② 自动切分 ③ 从第 1 遍盲听开始）→ 橙主按钮「导入第一部影片」→ 次要文字链接「看看示例：《诺丁山》」
+- **四态**：
+  - empty（未导入）：如上
+  - loading（切分中）：「正在切分场景…」+ 进度指示 + **取消**按钮
+  - error（切分失败）：失败原因（semanticDark.error）+「重新切分」+「取消」
+  - success：进入正常首页（数字条等）
+- 底部导航在空状态**仍可见**（需求 16 原文）——空页面内容区要扣出 tabBar 高度 + 安全区
+- test-id：`empty-home--{empty|loading|error}`
+
+## 7. 播放页完成状态（需求 8）
+
+- 未达标：`还差 X%（约 Y 句）达标`，neutral 灰字（源码 Player.tsx:555 口径）
+- 达标：变橙可点（primary），点击 = 标记本遍完成
+- loading：不显示百分比，占位"计算中…"；error：显示"进度计算失败"+ 重试，**不误显示达标**
+- test-id：`pass-status--{neutral|success|error}`（达标用 success 档，橙色属 primary 语义由 token 决定）
+
+## 8. 视频/音频切换（需求 7）
+
+- 两态：视频/音频，当前态高亮（primary），**位置固定、按钮做大**（≥44pt 高）
+- 切换瞬间保持 position/sentence/pass 三不变——@qa 断言：切换前后三项值 deep equal
+- loading（首帧/缓冲）：按钮不消失，显示 spinner 内嵌；error（流取不到）：`media-switch--error` + 显示来源（local/lan）帮助排错
+
+---
+
+## 交付衔接
+
+- @frontend：以上按目录建组件，每组件文件头引用本规格编号；状态 props 统一 `state?: 'loading'|'empty'|'error'`，缺省 normal。
+- @qa：状态覆盖矩阵 = 本表每组件 × 所列状态，空态/报错态必测；四态视觉断言按 token 名。
+- 规格变更走 PR 到 `design/component-states.md`，不口头改。
