@@ -11,6 +11,7 @@
 - 错误响应 code 必在 `apiErrors` / `fieldErrors` 常量表中（表外 code = 缺陷）
 - UI 侧同码断言：语义档 = `resolveSemantic(code, httpStatus)`；test-id 后缀 = `errorTestSuffix(code, field?)`
 - G5：请求层/测试层引用的 `API_ERROR_SPEC_VERSION` == errors.yaml `version`
+- **payload 字段集严紧**：响应字段严格以 endpoints.md 契约为准——契约外新增顶层/嵌套字段 = 未 bump version 的契约漂移（G5/G6 违规，缺陷）；@ui-designer 已确认首页 stage 色由客户端按 `lastPassNumber` 推导，契约不加字段，本条为它的机器兜底
 
 ## E1 `GET /movies`（列表 + 进度摘要）
 
