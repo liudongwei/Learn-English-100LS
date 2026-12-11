@@ -87,9 +87,9 @@
 - 切换瞬间保持 position/sentence/pass 三不变——@qa 断言：切换前后三项值 deep equal
 - loading（首帧/缓冲）：按钮不消失，显示 spinner 内嵌；error（流取不到）：`media-switch--error` + 显示来源（local/lan）帮助排错
 
-## 9. 进度写入冲突 409（决策项，2026-12-11 定）
+## 9. 进度写入冲突 409（已定稿：决策收口 2026-12-11，实现 @ 6572d09，QA 收口 @ 7f6bdcb）
 
-**结论：自动恢复成功 = 静默；重试后仍冲突 = surfaced warning。** 理由：冲突是瞬时条件，重试成功意味着用户无感知拿到正确结果，闪 alert 是噪音；但静默只豁免"已恢复"，不豁免"未恢复"。
+**结论：自动恢复成功 = 静默；重试后仍冲突 = surfaced warning。** 理由：冲突是瞬时条件，重试成功意味着用户无感知拿到正确结果，闪 alert 是噪音；但静默只豁免"已恢复"，不豁免"未恢复"。三方已闭环：实现（client.ts silent-409）与 QA 断言（S5 零 alert / S5b 恰好一次）均按本节落地，22/22 绿于干净基线。
 
 - **静默路径（retry 成功）**：不渲染任何 alert、不走 onError——用户视角与保存成功无异。@qa 的 S5 快照按此改：断言重试成功序列（POST 409 → GET → POST 200）期间 **零 alert 渲染**
 - **surfaced 路径（重试后仍 409）**：warning 档 alert，语义色 `semantic.warning.*`（D 换值后与 primary 同色相但**路径不同**，断言查路径），文案「进度冲突，已拉取最新，请重试」+ 重试按钮，test-id `alert--warning--409`
