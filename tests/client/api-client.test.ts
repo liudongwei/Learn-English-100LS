@@ -5,12 +5,9 @@
  * 409 重试 / 拦截分流 / 断网 neutral 逻辑变更时抓住回归。本文件把那 7 场景（+ 畸形成功）
  * 落成永久回归，fetch 用 canned Response mock，零新依赖。
  *
- * 基准：mobile/src/api/client.ts + errors.ts @ a_plan a6d216a（断言值全部引用生成产物，不手抄）。
+ * 基准：mobile/src/api/client.ts @ a_plan 6572d09（silent-409，§9 规格）+ errors.ts @ 5527c62（断言值全部引用生成产物，不手抄）。
  *
- * ⚠️ S5/S5b 是 `design/component-states.md` §9（0a2487e）的**目标态断言**：
- * 自动恢复成功 = 全程零 alert；重试仍冲突 = surfaced warning 恰好一次。
- * @frontend 的 saveProgress 静默路径改动落地前，这两节**红是预期的**（spec-pending，不算回归），
- * 转绿条件 = @frontend 报 commit 后重跑全绿。
+ * S5/S5b 已按 `design/component-states.md` §9（0a2487e）目标态断言定稿，干净基线 6572d09 实测全绿（409 决策 QA 收口）。
  *
  * 运行（同 tests/pure/，仓库 mobile/ 目录跑 tsc，根目录跑 node）：
  *   cd mobile && ./node_modules/.bin/tsc ../tests/client/api-client.test.ts \

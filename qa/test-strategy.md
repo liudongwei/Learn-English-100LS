@@ -86,7 +86,7 @@
 ## 6. 节奏与现状
 
 - 本文档 = 冻结结构交付（四门禁 + 双组 + 矩阵 + 纯函数基准），@pm PRD 骨架对齐评审用。
-- **已交付（aeb1776 后）**：`tests/api-cases.md` 核心组接口用例骨架（断言锚点 = endpoints.md @ 5cc0982 v2 + errors.ts @ 5527c62，v2 服务端实现后转可执行）；`tests/fixtures/README.md` 基准件钉死（sha256 + commit，含 v1/v2 场景序号基址口径差异表）；`tests/pure/ls100Rules.test.ts` 行为基准单测**实测 39/39 全绿**（tsc 零错编译 + node 直跑，零新依赖，运行命令见文件头）；`tests/client/api-client.test.ts` 请求层行为回归**实测 20/20 全绿**（@frontend 7 场景冒烟的持久化 + 409 重试行为快照 + G5 版本钉，fetch mock 零新依赖，基准 client.ts @ a6d216a）。
-- 行为快照说明：`tests/client` S5/S5b 按组件规格 §9（0a2487e）改为**目标态断言**（自动恢复成功 = 零 alert；重试仍冲突 = surfaced warning 恰好一次）——@frontend 的 saveProgress 静默路径改动落地前这两节**红是预期**（spec-pending，文件头有标注，不算回归）；转绿条件 = 该 commit 后重跑全绿。
+- **已交付（aeb1776 后）**：`tests/api-cases.md` 核心组接口用例骨架（断言锚点 = endpoints.md @ 5cc0982 v2 + errors.ts @ 5527c62，v2 服务端实现后转可执行）；`tests/fixtures/README.md` 基准件钉死（sha256 + commit，含 v1/v2 场景序号基址口径差异表）；`tests/pure/ls100Rules.test.ts` 行为基准单测**实测 39/39 全绿**（tsc 零错编译 + node 直跑，零新依赖，运行命令见文件头）；`tests/client/api-client.test.ts` 请求层行为回归**实测 22/22 全绿**（@frontend 7 场景冒烟的持久化 + S5/S5b 409 §9 目标态 + G5 版本钉，fetch mock 零新依赖，基准 client.ts @ 6572d09）。
+- **409 决策 QA 收口**：S5/S5b（静默零 alert / surfaced 恰好一次）在干净基线 **`6572d09`** 重跑全绿（client 22/22 + pure 39/39，tsc 零错）；@ui-designer 可摘 component-states §9 的 spec-pending 标注，摘掉后我的 §0 表 component-states 行随动（G6）。
 - 下一步：@developer-ai v2 端点实现后，`tests/api-cases.md` 逐条转可执行；`tests/api-cases-optional.md`（optional 组）随 F 终确认启用或删除。
 - 未决项：E 项设备下限、v1 PlayerScreen 存量 memoization 报错（随重写清，不进本轮门禁）、error 红沿用 v1 红系（@ui-designer D-switch-plan 遗留确认项，@user D 答复时带）。
