@@ -1,4 +1,5 @@
 import type { SubtitleCue, SubtitleMode } from '../types/ls100';
+import type { StageId } from '../theme/theme';
 
 /**
  * Watch count passed in is the NEXT watch number (1-indexed).
@@ -16,42 +17,42 @@ export function isSubtitleModeLocked(currentWatch: number): boolean {
 }
 
 export function getStageDescription(currentWatch: number): {
+  stageId: StageId;
   badge: string;
   rule: string;
-  color: string;
 } {
   if (currentWatch <= 1) {
     return {
+      stageId: 'blind',
       badge: '第1遍 · 盲听摸底',
       rule: '原则上关闭字幕，专注画面与语调猜剧情',
-      color: '#60A5FA',
     };
   }
   if (currentWatch === 2) {
     return {
+      stageId: 'zhProof',
       badge: '第2遍 · 中字校对',
       rule: '仅显示中文字幕，核对第1遍没猜准的地方',
-      color: '#34D399',
     };
   }
   if (currentWatch === 3) {
     return {
+      stageId: 'enFocus',
       badge: '第3遍 · 英字攻坚',
       rule: '仅显示英文字幕，听清连读吞音与生词',
-      color: '#FBBF24',
     };
   }
   if (currentWatch <= 20) {
     return {
+      stageId: 'shadowing',
       badge: `第${currentWatch}遍 · 盲听跟读`,
       rule: '默认隐藏字幕，卡壳可点“偷看字幕”并记入薄弱句',
-      color: '#F59E0B',
     };
   }
   return {
+    stageId: 'internalize',
     badge: `第${currentWatch}遍 · 脱敏内化`,
     rule: '默认无字幕快速内化，适合通勤音频磨耳朵',
-    color: '#10B981',
   };
 }
 

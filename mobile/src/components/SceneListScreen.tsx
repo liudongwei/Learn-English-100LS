@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { MediaSourceConfig, Movie100LSData, MovieScene } from '../types/ls100';
 import { formatMs, getStageDescription } from '../utils/ls100Rules';
+import { stageColor } from '../theme/theme';
 
 interface SceneListScreenProps {
   movie: Movie100LSData;
@@ -127,10 +128,10 @@ export function SceneListScreen({
                   <View
                     style={[
                       styles.stagePill,
-                      { borderColor: stage.color, backgroundColor: `${stage.color}20` },
+                      { borderColor: stageColor(stage.stageId), backgroundColor: `${stageColor(stage.stageId)}20` },
                     ]}
                   >
-                    <Text style={[styles.stageText, { color: stage.color }]}>
+                    <Text style={[styles.stageText, { color: stageColor(stage.stageId) }]}>
                       即将第 {nextWatch} 遍
                     </Text>
                   </View>

@@ -25,6 +25,7 @@ import {
   getStageDescription,
   isSubtitleModeLocked,
 } from '../utils/ls100Rules';
+import { stageColor } from '../theme/theme';
 import type { BackgroundAudioState } from '../utils/audioSession';
 import {
   AudioEngine,
@@ -417,7 +418,7 @@ export function PlayerScreen({
 
       {/* Stage Banner */}
       <View style={styles.stageBanner}>
-        <Text style={[styles.stageTitle, { color: stage.color }]}>
+        <Text style={[styles.stageTitle, { color: stageColor(stage.stageId) }]}>
           {scene.title} · {stage.badge}
         </Text>
         <Text style={styles.stageRule}>{stage.rule}</Text>
