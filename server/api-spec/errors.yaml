@@ -1,0 +1,102 @@
+# 100LS API 错误码规范 v1（单一来源）
+# 消费方：errors 生成器（→ mobile/src/api/errors.ts）、QA 用例模板、token 语义映射层
+# 冻结 schema（决策 v3/v4/v5）：每条 = code / http_status / message / trigger / semantic
+#   - 全局码 = 三位 http_status 语义码，code 与 http_status 同值
+#   - 字段级码 = 模块前缀 + 4 位序号（M=影片 P=进度 W=薄弱句 E=账号）
+#   - trigger 必须确定性（什么请求形态会命中），不留"参数错误"式笼统定义
+#   - 语义档四档：success | warning | error | neutral
+# F 项（账号/云同步）终确认前按全量设计；确认"否"时随实体层同 commit 删除
+#   401/403 及账号相关字段码（E*），核心码零改动。
+
+version: 1
+
+envelope:
+  success: "{ data, meta? }"   # meta: { page, pageSize, total } 仅列表端点
+  error: "{ code, message, fields? }"
+  timeFormat: "ISO 8601（如 2026-12-05T14:30:00+08:00）"
+
+# stage id 清单（与 ls100Rules 纯函数 / token stage 层一致，决策 v4）
+stageIds: [blind, zhProof, enFocus, shadowing, internalize]
+
+codes:
+  - code: 200
+    http_status: 200
+    message: "请求成功"
+    trigger: "核心端点合法请求返回，envelope.data 存在"
+    semantic: success
+
+  - code: 400
+    http_status: 400
+    message: "请求形态不合法"
+    trigger: "请求体非合法 JSON、必需 query 参数缺失且无法推断（如列表端点缺 sort 字段）、HTTP 方法不被该端点支持"
+    semantic: error
+
+  - code: 401
+    http_status: 401
+    message: "登录态失效"
+    trigger: "请求未携带 token / token 过期 / token 签名无效——仅 optional 鉴权端点可命中；核心端点无此码"
+    semantic: error
+    optional: true   # F=是 启用；F=否 随实体层删除
+
+  - code: 403
+    http_status: 403
+    message: "无该资源权限"
+    trigger: "token 有效但对目标资源无权限（如跨用户读取他人进度）——仅 optional 鉴权端点可命中"
+    semantic: error
+    optional: true   # F=是 启用；F=否 随实体层删除
+
+  - code: 404
+    http_status: 404
+    message: "影片不存在"
+    trigger: "movieId 在影片库内无对应内容条目（GET /movies/{movieId}/content 与进度端点均适用）"
+    semantic: error
+
+  - code: 409
+    http_status: 409
+    message: "进度写入冲突"
+    trigger: "同一 (movieId, sceneId) 的并发写冲突，或镜像同步版本落后（需先拉取最新再重试）"
+    semantic: warning   # 显式声明，不依赖 fallback 表
+
+  - code: 422
+    http_status: 422
+    message: "字段级校验失败"
+    trigger: "请求体字段缺失/类型错/越界，逐字段返回 fields 列表"
+    semantic: error
+    fields:
+      - field: movieId
+        code: M0101
+        message: "movieId 缺失或不在影片库内"
+        trigger: "POST /movies/{movieId}/progress 时 movieId 无法解析为影片库内条目"
+      - field: sceneIndex
+        code: P0101
+        message: "sceneIndex 越界"
+        trigger: "sceneIndex < 0 或 ≥ 该影片场景总数"
+      - field: passNumber
+        code: P0102
+        message: "passNumber 越界"
+        trigger: "passNumber < 1 或 > 100（遍数上限按 100LS 规则）"
+      - field: stageId
+        code: P0103
+        message: "stageId 非法"
+        trigger: "stageId 不在 stageIds 清单（blind/zhProof/enFocus/shadowing/internalize）内"
+      - field: weakCueIds
+        code: W0101
+        message: "weakCueIds 含非法 cue id"
+        trigger: "weakCueIds 数组元素无法映射到该影片 cue 列表内的 id"
+      - field: email
+        code: E0101
+        message: "邮箱格式不合法"
+        trigger: "注册/登录端点 email 字段不符合 email 格式"
+        optional: true   # F=否 删除
+
+  - code: 500
+    http_status: 500
+    message: "服务端内部错误"
+    trigger: "未捕获异常、数据读写失败等未归类错误"
+    semantic: error
+
+  - code: 503
+    http_status: 503
+    message: "媒体源暂不可用"
+    trigger: "媒体分发端点对应媒体文件缺失或签名 URL 过期（媒体恢复后重试即成功）"
+    semantic: warning
