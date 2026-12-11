@@ -23,6 +23,7 @@ export interface MovieSummary {
 
 /** GET /movies/{movieId}/progress — item of data. */
 export interface ProgressEntry {
+  /** 0-based per v2 contract (endpoints.md @ 5cc0982); display via sceneIndexToDisplay(). */
   sceneIndex: number;
   passNumber: number; // 1–100
   stageId: string; // blind|zhProof|enFocus|shadowing|internalize
@@ -39,6 +40,7 @@ export interface ProgressData {
 
 /** POST /movies/{movieId}/progress — request body. */
 export interface ProgressWriteBody {
+  /** 0-based per v2 contract (endpoints.md @ 5cc0982). */
   sceneIndex: number;
   passNumber: number;
   stageId: string;

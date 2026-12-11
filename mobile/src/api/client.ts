@@ -95,7 +95,12 @@ function routeApiError(error: ApiClientError): void {
   else if (interceptors.onError) interceptors.onError(error);
 }
 
-async function rawRequest<T>(path: string, init?: RequestInit): Promise<ApiSuccessEnvelope<T>> {
+async function rawRequest<T>(
+  path: string,
+  init?: RequestInit,
+  opts?: { /** silent = do not route this error to interceptors (used by saveProgress's silent 409 recovery). */
+    silent?: boolean },
+): Promise<ApiSuccessEnvelope<T>> {
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
@@ -111,7 +116,8 @@ async function rawRequest<T>(path: string, init?: RequestInit): Promise<ApiSucce
   try {
     return await parseEnvelope<T>(res);
   } catch (error) {
-    if (error instanceof ApiClientError) routeApiError(error);
+    // silent suppresses routing ONLY for 409 (saveProgress auto-recovery); every other error surfaces normally.
+    if (error instanceof ApiClientError && !(opts?.silent && error.code === 409)) routeApiError(error);
     throw error;
   }
 }
@@ -145,24 +151,23 @@ export async function getProgress(movieId: string): Promise<ProgressData> {
  */
 export async function saveProgress(movieId: string, body: ProgressWriteBody): Promise<string> {
   const path = `/movies/${encodeURIComponent(movieId)}/progress`;
-  const post = () =>
+  // component-states.md section 9 (v1.1 @ 0a2487e): auto-recovery success is SILENT (zero alerts);
+  // retry-still-conflict surfaces warning ONCE. The first 409 is never routed; only a failed retry is.
+  const post = (silent: boolean) =>
     rawRequest<{ updatedAt: string }>(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    });
+    }, { silent });
 
   try {
-    const first = await post();
+    const first = await post(true);
     return first.data.updatedAt;
   } catch (error) {
-    if (error instanceof ApiClientError && error.code === 409) {
-      // Contract 409 path: pull latest once, then retry once.
-      await getProgress(movieId);
-      const retry = await post();
-      return retry.data.updatedAt;
-    }
-    throw error;
+    if (!(error instanceof ApiClientError) || error.code !== 409) throw error;
+    // Contract 409 path: pull latest once, then retry once (retry failure surfaces warning once).
+    await getProgress(movieId);
+    return (await post(false)).data.updatedAt;
   }
 }
 
