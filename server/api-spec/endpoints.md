@@ -6,7 +6,7 @@
 #   - 核心端点无鉴权；AsyncStorage 为本地事实源，云端仅镜像
 #   - 导入流程归属按 QA 默认口径 = 本地（v1 口径），待 @pm 随 PRD v0.2 回填终确认
 
-version: 1
+version: 2  # v2: 钉死 sceneIndex 基数（0 基）+ v1 迁移映射规则
 
 timeFormat: "ISO 8601（如 2026-12-05T14:30:00+08:00），所有时间字段一律此格式"
 
@@ -55,7 +55,7 @@ endpoints:
           type: array
           item:
             id: string
-            index: number
+            index: number            # 0 基，与 progress.sceneIndex 同基数
             title: string
             titleEn: string
             summary: string
@@ -92,7 +92,7 @@ endpoints:
         scenes:
           type: array
           item:
-            sceneIndex: number
+            sceneIndex: number       # 0 基
             passNumber: number
             stageId: string       # blind|zhProof|enFocus|shadowing|internalize
             cueIndex: number
@@ -137,5 +137,6 @@ endpoints:
       - 503: 媒体暂不可用（瞬时，semantic: warning，恢复后重试即成功）
 
 notes:
+  - sceneIndex 基数（v2 钉死）：契约内 sceneIndex 一律 0 基；v1 fixture（ccf55f3）的 scene.index 为 1 基，v1→v2 迁移映射 = v2.sceneIndex = v1.scene.index − 1；@frontend 显示层 helper 按同一映射反转换（展示层 1 基），@qa M2 用例按此验收
   - 视频/音频切换与上下场景切换是纯客户端行为（"三不变"：currentTime/cueIndex/passNumber 深等于切换前），无端点消费
   - 导入流程当前按本地口径（媒资来源 → 场景数据 → 预览确认走 AsyncStorage）；若 PRD v0.2 定为云端，届时新增导入端点族，本文件 bump version 并补 errors.yaml 导入校验/冲突码
