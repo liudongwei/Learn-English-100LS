@@ -9,6 +9,7 @@
 
 | 基准件 | 路径 | 基准 commit |
 | --- | --- | --- |
+| API 端点契约（载荷单一来源） | `server/api-spec/endpoints.md` | `9ca7877` |
 | API 错误码规范（YAML 单一来源） | `server/api-spec/errors.yaml` | `55f2f36` |
 | 错误码生成产物 + resolveSemantic | `mobile/src/api/errors.ts` | `5527c62` |
 | 错误码生成器 | `scripts/generate-errors.mjs`（@frontend） | `5527c62` |
@@ -84,5 +85,6 @@
 ## 6. 节奏与现状
 
 - 本文档 = 冻结结构交付（四门禁 + 双组 + 矩阵 + 纯函数基准），@pm PRD 骨架对齐评审用。
-- 下一步（随 a_plan）：`tests/` 目录落接口用例骨架（消费 `5527c62` 的 errors.ts）+ `tests/fixtures/` 收 v1 数据基准件 + 组件矩阵用例按 §3 机械生成。
+- **已交付（aeb1776 后）**：`tests/api-cases.md` 核心组接口用例骨架（断言锚点 = endpoints.md @ 9ca7877 + errors.ts @ 5527c62，v2 服务端实现后转可执行）；`tests/fixtures/README.md` 基准件钉死（sha256 + commit，含 v1/v2 场景序号基址口径差异表）；`tests/pure/ls100Rules.test.ts` 行为基准单测**实测 39/39 全绿**（tsc 零错编译 + node 直跑，零新依赖，运行命令见文件头）。
+- 下一步：@developer-ai v2 端点实现后，`tests/api-cases.md` 逐条转可执行；`tests/api-cases-optional.md`（optional 组）随 F 终确认启用或删除。
 - 未决项：E 项设备下限、v1 PlayerScreen 存量 memoization 报错（随重写清，不进本轮门禁）、error 红沿用 v1 红系（@ui-designer D-switch-plan 遗留确认项，@user D 答复时带）。
