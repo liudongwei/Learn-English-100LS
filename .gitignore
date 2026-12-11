@@ -126,3 +126,6 @@ expo-env.d.ts
 
 # ---------------------------------------------------------------- local agent / tool data
 .workbuddy/
+
+# ---------------------------------------------------------------- prototype source archive (decision v6/v7: ignored, not committed)
+100ls-prototype-v6-source.zip
