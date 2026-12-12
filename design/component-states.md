@@ -1,4 +1,4 @@
-# 100LS v2 组件状态规格（design spec v1.3）
+# 100LS v2 组件状态规格（design spec v1.4）
 
 > 供 @frontend 一次成型建组件目录；供 @qa 断言状态覆盖。
 > 依据：design/IA-v2.md（0a9763b）+ 16 条需求。色值一律引用 token 语义层（当前 semanticDark，D 项确认后仅换值）。
@@ -140,6 +140,24 @@
   - normal：条目 `weak-item--{cueId}`，按偷看次数排序
 - **与首页入口（§4）双处同源**：角标计数 = 同一数据 fixture，断言相等且格式相同（§4 既定规则，整页落地后正式可测）
 - 空态/报错不阻塞 tab 切换；底栏角标在 error 态显示上次已知计数（不显示 0、不隐藏角标）
+
+## 14. 播放页（需求 5/6/7/8/13）— 布局层 id 登记（b4b0063 报后即录）
+
+布局层（G7 第一层，只管存在性/结构，**禁追加状态后缀**）：
+
+| 锚点 | 结构 | 关联组件层规格 |
+| --- | --- | --- |
+| `player--root` | 播放页根（全屏 push，导航隐藏） | — |
+| `player--play-toggle` | 播放/暂停 | — |
+| `player--prev-cue` / `player--next-cue` | 上/下句 | — |
+| `player--progress` | 带句界刻度进度条（刻度=句起点，可点跳转） | 需求 5 |
+| `player--chip-{subtitle|loop|speed}` | 横滑 chips 三枚；字幕 chip 前 3 遍按 `isSubtitleModeLocked` 置灰 | 需求 6，置灰 = `interaction.disabledOpacity` |
+| `player--drawer-entry` | 「全部对白（N 句）」入口（N=0 不渲染此入口） | §5 |
+| `player--{prev|next}-scene` | 上/下一场景（展示 1 基，走 `sceneIndexToDisplay`） | 需求 2 尾 |
+
+- **组件层复用不新造**：`pass-status--{neutral|success|error}`（§7）、`media-switch--{video|audio}` + `media-switch--error`（§8）、`dialog-drawer--neutral` / `dialog-row--{neutral|current}`（§5）——@frontend 本次全部用预定义 id，核验通过（我拉 b4b0063 grep 逐一对过）
+- **三不变按构造**：`switchMedia` 只动 mediaKind——@qa deep equal 断言结构上恒绿，仍保留断言防回归
+- chips 锁定态断言：第 1–3 遍 subtitle chip `disabledOpacity`、第 4 遍起解锁（数据轨：fixture 遍数决定，非 prop）
 
 ---
 
