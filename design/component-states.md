@@ -1,4 +1,4 @@
-# 100LS v2 组件状态规格（design spec v1.2）
+# 100LS v2 组件状态规格（design spec v1.3）
 
 > 供 @frontend 一次成型建组件目录；供 @qa 断言状态覆盖。
 > 依据：design/IA-v2.md（0a9763b）+ 16 条需求。色值一律引用 token 语义层（当前 semanticDark，D 项确认后仅换值）。
@@ -119,12 +119,27 @@
 - **loading**：删除执行中按钮 spinner、禁止重复点击；**error**：删除失败弹窗内错误行 + 保留弹窗可重试（`delete-confirm--error`），级联删除是数据层断言（进度/薄弱句行全删）
 - 测试：`movie-item--{movieId}--delete` 打开 → dialog 断言 → 确认 → 数据层断言
 
-## 12. 影片条目（列表行）— 影片库
+## 12. 影片条目（列表行）+ 影片列表容器 — 影片库
 
-- 锚点 `movie-item--{movieId}`（@qa 请修正：**54c092f 已实现**，library.tsx:56，非 pending——我拉库核过）
+- 锚点 `movie-item--{movieId}`（已实现 library.tsx:56；`--delete` 子锚点 :73）
 - **normal**：标题（中/英）+ 来源标注（内置/本地导入，需求 15）+ 进度摘要 + 删除按钮 `movie-item--{movieId}--delete`
-- **loading**：3 行骨架（保持行高）；**empty**：不渲染行，由 `empty-home--empty` / 列表空态接管；**error**：单行错误不拖垮列表
 - 当前片高亮：`semantic.primary` 左边条（路径查色，不查色相）
+- **列表容器态**（@frontend aca6901 落地，G6 随动补录）：
+  - `movie-list--loading`：骨架行（保持行高，禁止布局跳动）
+  - `movie-list--error`：整列表错误行 + `movie-list--error-retry` 重试——**只在数据源级失败时用**；单行数据异常不许升级为整列表 error（§12 原"单行错误不拖垮列表"约束不变）
+  - empty：不渲染行，列表空态接管（无独立 testID，与 §6 空状态语义共用）
+- **条目级 loading/error**（规格原 pending，@frontend 批次 2 已折叠）：条目内嵌骨架/错误行时锚点仍归 `movie-item--{movieId}` 下，不新造容器 id
+
+## 13. 薄弱句整页（需求 10/13 独立 tab）— 薄弱句
+
+- 布局锚点 `weak--root`；**按影片分组**：`weak-group--{movieId}`（多片就绪，v1 单片时也渲染一层组，保证结构稳定）
+- **四态**（`weak-list--*` 组件层，矩阵引用）：
+  - `weak-list--loading`：骨架卡片
+  - `weak-list--empty`：引导语（**不放占位卡**，同"空态不放废卡"原则）
+  - `weak-list--error`：错误行 + 重试
+  - normal：条目 `weak-item--{cueId}`，按偷看次数排序
+- **与首页入口（§4）双处同源**：角标计数 = 同一数据 fixture，断言相等且格式相同（§4 既定规则，整页落地后正式可测）
+- 空态/报错不阻塞 tab 切换；底栏角标在 error 态显示上次已知计数（不显示 0、不隐藏角标）
 
 ---
 
