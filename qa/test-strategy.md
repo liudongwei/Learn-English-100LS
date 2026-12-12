@@ -15,7 +15,7 @@
 | 错误码生成器 | `scripts/generate-errors.mjs`（@frontend） | `5527c62` |
 | design token 源（v0.2） | `design/tokens/100ls-design-tokens.json` | `11c066c`（stage 键修正 `99d219f` 已含） |
 | token 生成产物（RN 形态） | `mobile/src/theme/tokens.ts` | `6bc0ea9` |
-| 组件状态规格（用例矩阵来源） | `design/component-states.md` | `579c5f0`（§9 已定稿，409 收口） |
+| 组件状态规格（用例矩阵来源） | `design/component-states.md` | `1245734`（v1.2：12 节，20 个 testID 单一来源，决策 v13） |
 | PRD（终稿） | `design/prd.md` | `ccb6da8`（v0.3：首页五层顺序修正，@user D/F 答复后填空即发版） |
 | 新屏 test-id 锚点（布局层） | `mobile/app/`（Expo Router 四栏 + player push） | `69b1e35` |
 | 影片库屏 / 导入流 / 本地影片注册表 | `mobile/src/components/ImportFlow.tsx` + `mobile/app/(tabs)/library.tsx` + `mobile/src/storage/movieStore.ts` | `54c092f` |
