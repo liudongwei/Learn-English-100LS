@@ -10,7 +10,7 @@ import {
   type ThemeName,
 } from './tokens';
 
-export type SemanticTier = 'success' | 'warning' | 'error' | 'neutral';
+export type SemanticTier = 'success' | 'warning' | 'error' | 'neutral' | 'primary'; // primary = accent/count emphasis (badge--primary per spec v1.5)
 
 export const THEME: ThemeName = DEFAULT_THEME; // decision v4: v2 ships dark by default
 

@@ -120,7 +120,7 @@ export default function HomeScreen() {
             },
           ]}>
           <Text style={{ fontSize: textSize('md') }}>薄弱句</Text>
-          <Badge tier="warning" label={String(weakCount)} testID="badge--warning" />
+          <Badge tier="primary" label={String(weakCount)} testID="badge--primary" />
         </Pressable>
       </ScrollView>
     </SafeAreaView>
