@@ -14,7 +14,8 @@ module.exports = defineConfig([
     // v1 legacy screens (PlayerScreen/SceneListScreen/WeakCuesModal/MediaSetupModal/MediaEngines)
     // are exempt UNTIL rewritten per the v2 component spec — their hardcoded colors are tracked
     // rewrite debt, not new violations; the gate is fully enforced on every new/rewritten file.
-    files: ['src/**/*.{ts,tsx}'],
+    // v2 route screens (app/) are gated from day one; src/ legacy screens stay exempt until rewritten.
+    files: ['src/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}'],
     ignores: [
       'src/theme/**',
       'src/components/PlayerScreen.tsx',

@@ -71,4 +71,9 @@ export function radius(name: string | number): number {
   return tokens.radius[name as keyof typeof tokens.radius];
 }
 
+/** Brand primary color lookup (semantic.primary.bg) — used by tab bar active tint etc. */
+export function primaryColor(theme: ThemeName = THEME): string {
+  return resolveColor('semantic.primary.bg', theme);
+}
+
 export type { StageId };
