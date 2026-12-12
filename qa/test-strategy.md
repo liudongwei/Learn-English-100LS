@@ -16,7 +16,8 @@
 | design token 源（v0.2） | `design/tokens/100ls-design-tokens.json` | `11c066c`（stage 键修正 `99d219f` 已含） |
 | token 生成产物（RN 形态） | `mobile/src/theme/tokens.ts` | `6bc0ea9` |
 | 组件状态规格（用例矩阵来源） | `design/component-states.md` | `579c5f0`（§9 已定稿，409 收口） |
-| PRD | `design/prd.md`（@pm 定路径，待落库） | 落库后钉 commit |
+| PRD（终稿） | `design/prd.md` | `ccb6da8`（v0.3：首页五层顺序修正，@user D/F 答复后填空即发版） |
+| 新屏 test-id 锚点（布局层） | `mobile/app/`（Expo Router 四栏 + player push） | `69b1e35` |
 | D 换值预案 | `design/D-switch-plan.md` | `11c066c` |
 | v1 行为基准（纯函数） | `mobile/src/utils/ls100Rules.ts` | `6bc0ea9`（决策 v4 去 color 重构后） |
 | v1 内容 fixture | `mobile/src/data/notting-hill.100ls.json`（254KB，28 幕 / 1803 cue） | `ccf55f3` |
@@ -35,7 +36,13 @@
 
 **G5 版本一致性**：生成产物烘焙的版本常量必须与源文件版本一致——`TOKEN_VERSION`（tokens.ts）== token JSON `version` 字段；`API_ERROR_SPEC_VERSION`（errors.ts）== errors.yaml `version` 字段。源文件换值/改 schema 必须 bump 版本；**版本不 bump = 门禁缺陷**。
 
-**G6 基准件变更触发起因检查**：`errors.yaml` / token JSON / `component-states.md` 任何 commit，对应生成物与用例覆盖 diff 必须同 commit 或随后立即生成（机械动作，防静默漂移）。
+**G6 基准件变更触发起因检查**：`errors.yaml` / token JSON / `component-states.md` / `endpoints.md` / `design/prd.md` 任何 commit，对应生成物与用例覆盖 diff 必须随动，防静默漂移。
+
+**G7 test-id 三层架构（命名唯一口径，2026-12-11 评审锁）**：
+- **布局层** `{screen}--{block}`（如 `home--continue-card`，源 = PRD §2 + IA-v2，基线 69b1e35）：只管屏/区块存在性与五层顺序断言；**禁止追加状态后缀**（`home--continue-card--error` 形式禁用——状态归组件层）；
+- **组件状态层** `{component}--{state}`（如 `continue-card--error`，源 = component-states.md @ 579c5f0）：§3 机械矩阵的唯一引用层；组件嵌在屏内时屏锚点在外、组件 id 在内，两层独立断言不混用；
+- **错误码层** `{component}--{语义档}[--code|--field-x]`（如 `alert--error--401`，源 = errors.ts @ 5527c62 的 `errorTestSuffix` 单一派生）：只由生成器产出，禁止手写。
+三层互不派生、各自单一来源；新屏命名照布局层执行，状态/断言一律查组件层或错误码层。
 
 ## 2. 用例双组结构（决策 v5）
 
