@@ -47,6 +47,19 @@
 - chips 锁定态 = **数据轨**（§14 钉死，同 scene-strip 模式）：fixture 遍数 1–3 → subtitle chip 置灰（断言 `interaction.disabledOpacity` 路径，非 prop 断言）；4 遍起解锁
 - 场景切换：上/下一场景后场景显示数走 `sceneIndexToDisplay()`（契约 0 基 → 展示 1 基，两层不混）
 
+## 批次 4：存储桥接真数据（ce17a89 + v16/v17 缺口闭合 cb3ef9f；锚点 = 规格 v1.5 @ acb40d7）
+
+- **§15 新布局 id**：`home--scene-info-row` / `home--scene-strip`（五层之③④，v1.5 补录）——进布局层存在性断言 + 五层顺序（场景信息行在数字条上方，PRD v0.3 口径）
+- **基础三件套登记**（v1.5 入册，进矩阵）：`badge--{tier}` / `alert--{tier}[--code|--field]` / `toast--{tier}[--code]`——id 派生与决策 v1 格式逐字一致（@ui-designer 已核）
+- **双处同源正式断言（决策 v17：同源同口径，全影片总和）**——比"两角标相等"多抓一类缺陷（角标与导航目标页不一致）：
+  1. 首页 `badge--primary` 数值 == 底栏 tabBarBadge 数值（同一 store、同一 scope）
+  2. **角标值 == weak 页全部 `weak-item` 计数**（新规则直接断言：角标口径必须等于其导航目标的展示口径——v6 原型按片口径因 v2 页面 scope 改全量而失效，@ui-designer 已核查证据并维持 v17）
+  3. 底栏 `count>0` 才渲染（不显示 0 原则）；数据源失败时角标显示上次已知计数（§4/§13 口径）
+  4. 执行前置：@frontend 首页角标 scope 从当前影片改回全影片总和的修正 commit（cb3ef9f 底栏侧已全量，首页侧待改）
+- **角标档位**：`badge--primary`（cb3ef9f 已修 v16 的 `tier="warning"` 误用——计数强调非警告；token 零改动，仅 theme.ts 类型放宽一行）
+- **M2 存储层用例（@frontend 建议，待 E 测试载体）**：v1 遗留 `scene_watches`/`weak_cues` 首读自动经 `v1SceneIndexToV2` 归一落 v2 键（1 基 → 0 基）+ 迁移幂等打标（重复读不二次迁移）——挂 RN 基建批次
+- **首页五层真数据 fixture 构造**（ce17a89 后断言可构造）：empty → 引导语；normal → 继续学习卡 passNumber+1 推导 stage 徽章、断点行/场景信息行 1 基展示、数字条四态由条目推导（done/current/in-progress/upcoming 数据轨）；播放页 mount seed passNumber 三不变不受影响、存储失败不阻断播放（决策 v5 本地优先）
+
 ## 批次 2 解锁项状态（已全部落地，正式断言随批次 3 载体一起跑）
 - 薄弱句整页（aca6901 实现 + 规格 §13 @ 79ca3c8）：角标同源断言（test-strategy §3 第 2 条：首页入口计数 == 底栏 tab 角标，同一 fixture）、按影片隔离（弱句数据不跨片可见）、empty 引导语不放占位卡、**error 态角标显示上次已知计数（不显示 0、不隐藏）**
 - 播放页重写 → 已升格为上方「批次 3」节（b4b0063 + 规格 §14 @ 131e3d4）

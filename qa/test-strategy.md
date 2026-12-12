@@ -15,13 +15,15 @@
 | 错误码生成器 | `scripts/generate-errors.mjs`（@frontend） | `5527c62` |
 | design token 源（v0.2） | `design/tokens/100ls-design-tokens.json` | `11c066c`（stage 键修正 `99d219f` 已含） |
 | token 生成产物（RN 形态） | `mobile/src/theme/tokens.ts` | `6bc0ea9` |
-| 组件状态规格（用例矩阵来源） | `design/component-states.md` | `131e3d4`（v1.4：14 节，§14 播放页 9 布局 id 报后即录，决策 v14.2） |
+| 组件状态规格（用例矩阵来源） | `design/component-states.md` | `acb40d7`（v1.5：15 节，§15 首页真数据 + 基础三件套 badge/alert/toast 入册 + §4 角标口径规则，决策 v16/v17） |
 | PRD（终稿） | `design/prd.md` | `ccb6da8`（v0.3：首页五层顺序修正，@user D/F 答复后填空即发版） |
 | 新屏 test-id 锚点（布局层） | `mobile/app/`（Expo Router 四栏 + player push） | `69b1e35` |
 | 影片库屏 / 导入流 / 本地影片注册表 | `mobile/src/components/ImportFlow.tsx` + `mobile/app/(tabs)/library.tsx` + `mobile/src/storage/movieStore.ts` | `54c092f` |
 | 薄弱句整页 / 播放页重写 / 影片库 pending 折叠 | `mobile/app/(tabs)/weak.tsx` + `mobile/app/player/[movieId].tsx` + library 折叠 | `aca6901` + `b4b0063`（四屏 4/4） |
 | v2 服务端实现（五端点 + store/validate） | `server/src/{server,store,validate}.ts` | `1bd19d2`（@developer-ai：8490ae7 首版 + M2 出口归一 0 基 + 409 v3 定形） |
 | 可执行接口测试（核心组） | `tests/api/server-cases.test.ts` | 随本 commit 提交（打真实服务端，零依赖；运行命令见文件头） |
+| 本地存储桥（progressStoreV2 + 首页五层真数据 + 播放页接线） | `mobile/src/storage/progressStoreV2.ts` + 首页/播放页接线 | `ce17a89`（v1 迁移走 `v1SceneIndexToV2` 单一转换点） |
+| v16/v17 实现缺口闭合（badge 档位 + tabBarBadge） | `mobile/app/(tabs)/home.tsx` + `mobile/app/_layout.tsx` | `cb3ef9f`（角标数值 scope 首页改全影片总和 = 待 @frontend 修正 commit，双处同源断言执行前置） |
 | UI 回归用例骨架（QA 线） | `tests/ui-cases.md` | 随本提交 |
 | D 换值预案 | `design/D-switch-plan.md` | `11c066c` |
 | v1 行为基准（纯函数） | `mobile/src/utils/ls100Rules.ts` | `6bc0ea9`（决策 v4 去 color 重构后） |
@@ -109,4 +111,5 @@
   - **收口复跑 @ `1bd19d2` 干净基线：40 通过 / 0 失败**（DEV-1/DEV-2 转正式断言）。503 需删媒体文件触发，不自动跑（保资产），CI 隔离环境补。
 - **409 决策三方全链路闭环**：实现 @ 6572d09 → QA 收口 @ 7f6bdcb（干净基线 client 22/22 + pure 39/39，tsc 零错）→ 规格定稿 @ 579c5f0；§0 表 component-states 行已随动至 `579c5f0`。
 - 下一步：服务端链路闭环达成（M2 修复 + v15 裁定复跑全绿，见上）；`tests/api-cases-optional.md`（optional 组）随 F 终确认启用或删除。
+- **双处同源断言（决策 v17 锁定口径：同源同口径 = 全影片总和 + 角标值 == weak 页全部 `weak-item` 计数）**：ui-cases 批次 4 已铺正式断言（@ acb40d7），执行前置 = @frontend 首页角标 scope 修正 commit（cb3ef9f 后首页仍为当前影片口径）+ E 测试载体落地。
 - 未决项：E 项设备下限、v1 PlayerScreen 存量 memoization 报错（随重写清，不进本轮门禁）、error 红沿用 v1 红系（@ui-designer D-switch-plan 遗留确认项，@user D 答复时带）。
