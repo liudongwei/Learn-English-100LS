@@ -1,4 +1,4 @@
-# 100LS v2 组件状态规格（design spec v1）
+# 100LS v2 组件状态规格（design spec v1.2）
 
 > 供 @frontend 一次成型建组件目录；供 @qa 断言状态覆盖。
 > 依据：design/IA-v2.md（0a9763b）+ 16 条需求。色值一律引用 token 语义层（当前 semanticDark，D 项确认后仅换值）。
@@ -96,6 +96,35 @@
 - **loading**：写入期间不阻塞播放器操作，进度条保持可交互；禁止整页 loading
 - **连带影响**：`onError(warning)` 只在重试失败时触发一次——@frontend 实现按此收口（saveProgress 自动恢复成功不再调 onError），@qa S5 断言改一行
 - 409 的 semantic 档位（warning）在 errors.yaml 已定，本条只定**渲染时机**，不改档位
+
+## 10. 导入三步流（需求 11/14，决策 v10 本地）— 影片库
+
+入口 `library--import-flow`（由 `library--import-entry` 打开）。**步骤是数据轨子态，不是 `state` prop**——fixture 决定走到哪步，断言步骤锚点：
+
+| 步骤 | 锚点 | 子态锚点 |
+| --- | --- | --- |
+| 1 媒资来源（本地/局域网切换） | `import-flow--step1` | `import-flow--step1-pick`（选文件/填地址） |
+| 2 场景数据（内置 JSON / API JSON / SRT） | `import-flow--step2` | `import-flow--step2-pick` |
+| 3 预览确认 | `import-flow--step3` | `import-flow--step3-confirm` |
+| 取消（任意步可退） | `import-flow--cancel` | — |
+
+- **loading（切分中）**：step3 确认后进入——「正在切分场景…」+ 可取消；**error（切分失败）**：失败原因（`semantic.error`）+「重新切分」回 step2，test-id 复用 `empty-home--error`（同一状态语义，不另造 id）
+- **empty**：三步流无空态（入口即起点）；disabled：step2 未选数据源时 step3 确认按钮 `interaction.disabledOpacity`
+- 三步完成写库后新片自动成为当前片（需求 14 口径）
+
+## 11. 删除二次确认弹窗（需求 15，验收点）— 影片库
+
+- 锚点 `delete-confirm--dialog`；**文案原文逐字**：「删除会同时删除该影片的进度和薄弱句」——**改写 = 缺陷**（@qa 逐字断言）
+- 结构：标题「删除影片」+ 原文说明 + 取消（neutral）/ 删除（`semantic.error` 档按钮）双操作；点弹窗外/取消 = 关闭不删
+- **loading**：删除执行中按钮 spinner、禁止重复点击；**error**：删除失败弹窗内错误行 + 保留弹窗可重试（`delete-confirm--error`），级联删除是数据层断言（进度/薄弱句行全删）
+- 测试：`movie-item--{movieId}--delete` 打开 → dialog 断言 → 确认 → 数据层断言
+
+## 12. 影片条目（列表行）— 影片库
+
+- 锚点 `movie-item--{movieId}`（@qa 请修正：**54c092f 已实现**，library.tsx:56，非 pending——我拉库核过）
+- **normal**：标题（中/英）+ 来源标注（内置/本地导入，需求 15）+ 进度摘要 + 删除按钮 `movie-item--{movieId}--delete`
+- **loading**：3 行骨架（保持行高）；**empty**：不渲染行，由 `empty-home--empty` / 列表空态接管；**error**：单行错误不拖垮列表
+- 当前片高亮：`semantic.primary` 左边条（路径查色，不查色相）
 
 ---
 
