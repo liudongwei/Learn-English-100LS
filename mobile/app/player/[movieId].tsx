@@ -27,6 +27,7 @@ import {
 import { sceneIndexToDisplay } from '../../src/utils/sceneIndex';
 import sampleContent from '../../src/data/notting-hill.100ls.json';
 import type { Movie100LSData, SubtitleMode } from '../../src/types/ls100';
+import { loadProgressStore, saveSceneProgress } from '../../src/storage/progressStoreV2';
 
 /**
  * 播放页重写（PRD §2）：常用层（播放/暂停 + 上下句 + 带句界刻度进度条）
@@ -45,7 +46,7 @@ export default function PlayerScreen(props: { movieId: string }) {
 
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [passNumber] = useState(1); // invariant exposure (三不变); stage store wiring lands with progress store batch
+  const [passNumber, setPassNumber] = useState(1); // 三不变之一；store 接线见下方 mount effect
   const [subtitleMode, setSubtitleMode] = useState<SubtitleMode>('none');
   const [loop, setLoop] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(1); // 0.8 / 1.0 / 1.25
@@ -65,6 +66,39 @@ export default function PlayerScreen(props: { movieId: string }) {
     () => findActiveCueIndex(cues, 0, cues.length - 1, currentTime),
     [cues, currentTime],
   );
+
+  // Mount: seed passNumber from local store (real data source), keep 三不变 intact.
+  useEffect(() => {
+    void (async () => {
+      try {
+        const store = await loadProgressStore();
+        const entry = store.progress[props.movieId]?.scenes.find((e) => e.sceneIndex === activeSceneIdx);
+        if (entry) setPassNumber(entry.passNumber);
+      } catch {
+        // store failure must not block playback (local-first: core flow survives)
+      }
+    })();
+  }, [props.movieId, activeSceneIdx]);
+
+  // Save scene progress on scene/pass change (contract: idempotent full-replace).
+  // currentTime is NOT a dep: writing AsyncStorage every second would thrash storage;
+  // the entry carries the last-saved position, scene change is the persistence boundary.
+  useEffect(() => {
+    void (async () => {
+      try {
+        await saveSceneProgress(props.movieId, {
+          sceneIndex: activeSceneIdx,
+          passNumber,
+          stageId: getStageDescription(passNumber).stageId,
+          cueIndex,
+          currentTimeMs: currentTime,
+          weakCueIds: [],
+        });
+      } catch {
+        // best-effort persistence; UI keeps playing
+      }
+    })();
+  }, [props.movieId, activeSceneIdx, passNumber]);
 
   // Playback clock (scaffold: timer-driven; real engine swap lands with MediaEngines integration).
   useEffect(() => {
