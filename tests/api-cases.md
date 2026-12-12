@@ -1,6 +1,11 @@
 # 100LS v2 接口用例骨架（核心组）
 
-> 状态：骨架 v1（结构 + 断言锚点就位）。**可执行条件：v2 服务端实现后**（当前 server 仍为 v1 单条写死路由，端点契约见 `server/api-spec/endpoints.md` @ 5cc0982 v2，sceneIndex 一律 0 基）。
+> 状态：**已转可执行**。可执行版 = `tests/api/server-cases.test.ts`（打真实服务端 @ 8490ae7，零依赖，运行命令见文件头）；本文档 = 断言锚点与口径。
+> **实测首跑结果（8490ae7）：37 通过 / 1 失败 / 2 项已知偏差挂起**——
+> - ❌ **M2 失败 = 实现违反契约（缺陷）**：`GET /content` 的 `scenes[].index` 实测 **1 基（1–28）**（loadContent 直出 v1 原始文件），endpoints v2 声明 0 基；而同服务 progress 端点是 0 基（P0101 校验 0 ≤ index < 28）——**同服务两端点基址不一致**，消费端（content + progress 联用）会差一。裁定 @developer-ai/@pm：修实现（loadContent 归一 0 基）或改 spec（v3 + bump，@ui-designer 展示口径与 @frontend helper 随动）。裁定前 M2 保持红。
+> - ⏸ DEV-1：未知 movieId POST /progress 实测 422+M0101，endpoints.md 写 404（挂起待裁定）。
+> - ⏸ DEV-2：409 的 `fields` 挂 `{currentVersion}`（非字段级错误数组形态，envelope 偏差，挂起待裁定）。
+> 可执行条件（v2 服务端实现后）已满足（`8490ae7`）；503 需删媒体文件触发，不自动跑（保资产），CI 隔离环境补。
 > 单一来源：载荷断言 = endpoints.md；错误码/语义档/test-id 后缀 = errors.yaml @ 55f2f36 经 `mobile/src/api/errors.ts` @ 5527c62 导出（`resolveSemantic` / `errorTestSuffix` / `apiErrors` / `fieldErrors`）；不手抄。
 > 覆盖度口径（qa/test-strategy.md §2）：本文件 = 核心组，进分母；optional 组另立 `api-cases-optional.md`，冻结不铺。
 

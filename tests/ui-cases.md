@@ -34,10 +34,20 @@
 ### G7 分层核对（本批实测结果，@ 1245734 复核）
 - 布局层合规：`library--root` / `library--import-entry` / `library--import-flow` ✓（69b1e35 起）
 - 组件层：`import-flow--*`（6 个）/ `delete-confirm--dialog` / `movie-item--{movieId}` / `--delete` ——**规格 v1.2 三节全覆盖（10/11/12），单一来源闭合（决策 v13）**
-- pending 项（规格已定、实现未落）：`delete-confirm--error`（删除失败态）+ 条目 loading/error 态，@frontend 批次 2 折叠
+- pending 项已全部转正式（aca6901 实现就位，规格 v1.3 §11/§12 @ 79ca3c8 覆盖）：`delete-confirm--error`（弹窗内错误行 + 可重试、弹窗不关）+ `movie-list--{loading|error|error-retry}` 容器三态（error 限数据源级失败，单行异常不升级）
 - 更正记录：U-L2-3 上轮误判 movie-item 未实现——实为模板字符串 testID（`testID={\`movie-item--${m.movieId}\`}`），引号字面量 grep 漏匹配；@ui-designer 复核指出，已实测确认（library.tsx:56/73）
 
-## 批次 2（实现就位后解锁）
-- 薄弱句整页：角标同源断言（test-strategy §3 第 2 条：首页入口计数 == 底栏 tab 角标，同一 fixture）、按影片隔离（弱句数据不跨片可见）
-- 播放页重写：三不变 deep equal（`currentTime/cueIndex/passNumber`，@frontend 暴露 state 后铺）、上下场景切换、对白抽屉（`dialog-drawer--neutral` 规格已覆盖）
+## 批次 3：播放页（b4b0063，实现已就位；锚点 = 规格 v1.4 §14 @ 131e3d4）
+
+- 布局层（§14 表）：`player--root / play-toggle / prev-cue / next-cue / progress / chip-{subtitle|loop|speed} / drawer-entry / {prev|next}-scene` 9 个存在性断言
+- 组件层（§5/§7/§8 预定义 id，实现已按规格复用，未造同义 id）：
+  - 对白抽屉：`dialog-drawer--neutral` + `dialog-row--{neutral|current}`（行点击跳句 = cueIndex 变化断言）；**"全部对白"入口 N=0 不渲染**（§14 钉死，同"不显示 0"原则）
+  - 完成度透明化：`pass-status--{neutral|success|error}` + "还差 X%（约 Y 句）"文案（85% 阈值，v1 Player.tsx:555 口径）
+  - 媒体切换：`media-switch--*` + **三不变 deep equal**（`currentTime/cueIndex/passNumber` 切换前后深等——@ui-designer 裁定保留：构造保证防现在、断言防将来改 `switchMedia`）
+- chips 锁定态 = **数据轨**（§14 钉死，同 scene-strip 模式）：fixture 遍数 1–3 → subtitle chip 置灰（断言 `interaction.disabledOpacity` 路径，非 prop 断言）；4 遍起解锁
+- 场景切换：上/下一场景后场景显示数走 `sceneIndexToDisplay()`（契约 0 基 → 展示 1 基，两层不混）
+
+## 批次 2 解锁项状态（已全部落地，正式断言随批次 3 载体一起跑）
+- 薄弱句整页（aca6901 实现 + 规格 §13 @ 79ca3c8）：角标同源断言（test-strategy §3 第 2 条：首页入口计数 == 底栏 tab 角标，同一 fixture）、按影片隔离（弱句数据不跨片可见）、empty 引导语不放占位卡、**error 态角标显示上次已知计数（不显示 0、不隐藏）**
+- 播放页重写 → 已升格为上方「批次 3」节（b4b0063 + 规格 §14 @ 131e3d4）
 - 首页五层顺序：按 PRD v0.3（ccb6da8）断言"场景信息行在数字条上方"，`empty-home--{empty|loading|error}` 三态（规格已覆盖）
