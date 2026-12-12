@@ -1,0 +1,7 @@
+run_id=48951670898 attempt=1 commit=69b1e35ce4afe3d65edc72948ae102ced35a9205
+node=v24.19.0  Xcode 26.6 Build version 17F113 
+=== ios project ===
+=== xcodebuild error lines (last 120) ===
+(xcodebuild.log not produced)
+=== error context (surrounding lines) ===
+=== xcodebuild tail (last 250 lines) ===
