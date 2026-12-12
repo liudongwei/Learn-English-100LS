@@ -174,7 +174,7 @@
 **组件层（真数据态）**：
 - `continue-card--{normal|loading|empty|error}`：normal 态含 stage 徽章（stage 由 passNumber 推导，纯函数 §14 既定）
 - `breakpoint-row--neutral`：真数据下两组信息（本遍位置 / 已刷遍数）分开展示断言可测
-- **`badge--{tier}`（基础三件套之一，Badge 组件）**：`badge--primary` / `badge--warning` / `badge--error` / `badge--neutral`——**⚠️ @frontend ce17a89 首页角标用了 `badge--warning`，与 §4 裁定的 `badge--primary` 不符**：角标语义是"计数强调"（v6 原型 accent 色），不是"警告"。D 换值后 primary=琥珀橙、warning=琥珀黄会同色相但路径不同（v8），路径错了断言就错——请改 `tier="primary"` 一处。
+- **`badge--{tier}`（基础三件套之一，Badge 组件）**：`badge--primary` / `badge--warning` / `badge--error` / `badge--neutral`——首页角标档位裁定为 `badge--primary`（角标语义是"计数强调"，v6 原型 accent 色，非"警告"；D 换值后 primary 与 warning 同色相但路径不同，断言查路径 v8）。**已闭合（`cb3ef9f` 落地 `tier="primary"`，`110ce31` 双侧读法对齐，§4 v1.6 终态为准）**
 - `alert--{tier}[--{code}|--field-xxx]` / `toast--{tier}[--{code}]`：基础三件套之二三，id 由组件 props 派生（Alert/Toast.tsx 实测已按决策 v1 格式实现，登记入册）
 
 ---
