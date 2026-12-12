@@ -18,6 +18,8 @@
 | 组件状态规格（用例矩阵来源） | `design/component-states.md` | `579c5f0`（§9 已定稿，409 收口） |
 | PRD（终稿） | `design/prd.md` | `ccb6da8`（v0.3：首页五层顺序修正，@user D/F 答复后填空即发版） |
 | 新屏 test-id 锚点（布局层） | `mobile/app/`（Expo Router 四栏 + player push） | `69b1e35` |
+| 影片库屏 / 导入流 / 本地影片注册表 | `mobile/src/components/ImportFlow.tsx` + `mobile/app/(tabs)/library.tsx` + `mobile/src/storage/movieStore.ts` | `54c092f` |
+| UI 回归用例骨架（QA 线） | `tests/ui-cases.md` | 随本提交 |
 | D 换值预案 | `design/D-switch-plan.md` | `11c066c` |
 | v1 行为基准（纯函数） | `mobile/src/utils/ls100Rules.ts` | `6bc0ea9`（决策 v4 去 color 重构后） |
 | v1 内容 fixture | `mobile/src/data/notting-hill.100ls.json`（254KB，28 幕 / 1803 cue） | `ccf55f3` |
