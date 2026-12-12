@@ -45,6 +45,8 @@
 
 **G6 基准件变更触发起因检查**：`errors.yaml` / token JSON / `component-states.md` / `endpoints.md` / `design/prd.md` 任何 commit，对应生成物与用例覆盖 diff 必须随动，防静默漂移。
 
+**G6 例外条款（决策 v18，判据写死）**：随动触发条件 = **规则 / id / 断言依据变化**；**纯注记修正**（指令态 → 证据态、闭合过时标记、措辞澄清）且规则语义零变化时**豁免随动**，锚点继续有效——豁免须核验 diff 后登记（首例：`0c23fc9` 单行 ⚠️ 闭合，核验 @ e1748fc 后按豁免处理，未触发二次随动）。
+
 **G7 test-id 三层架构（命名唯一口径，2026-12-11 评审锁）**：
 - **布局层** `{screen}--{block}`（如 `home--continue-card`，源 = PRD §2 + IA-v2，基线 69b1e35）：只管屏/区块存在性与五层顺序断言；**禁止追加状态后缀**（`home--continue-card--error` 形式禁用——状态归组件层）；
 - **组件状态层** `{component}--{state}`（如 `continue-card--error`，源 = component-states.md @ 579c5f0）：§3 机械矩阵的唯一引用层；组件嵌在屏内时屏锚点在外、组件 id 在内，两层独立断言不混用；
