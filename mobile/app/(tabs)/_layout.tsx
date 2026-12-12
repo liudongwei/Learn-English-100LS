@@ -13,7 +13,6 @@ export default function TabsLayout() {
 
   useEffect(() => {
     // async gap before setState (set-state-in-effect rule); mount-only init
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     void (async () => {
       try {
         const store = await loadProgressStore();

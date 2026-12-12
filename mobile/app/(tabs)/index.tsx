@@ -8,7 +8,7 @@ import { getStageDescription } from '../../src/utils/ls100Rules';
 import { sceneIndexToDisplay } from '../../src/utils/sceneIndex';
 import { Badge } from '../../src/components/Badge';
 import { listMovies, type MovieRecord } from '../../src/storage/movieStore';
-import { loadProgressStore, loadWeakCues, type ProgressEntry } from '../../src/storage/progressStoreV2';
+import { loadProgressStore, type ProgressEntry } from '../../src/storage/progressStoreV2';
 
 /**
  * 首页五层（PRD v0.3 @ ccb6da8 顺序；G7 三层 test-id）：
@@ -23,8 +23,7 @@ export default function HomeScreen() {
   const [weakCount, setWeakCount] = useState(0);
 
   useEffect(() => {
-    // async gap before setState (set-state-in-effect rule); mount-only init, deps intentionally empty
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // async gap before setState (set-state-in-effect rule); mount-only init
     void (async () => {
       try {
         const movies = await listMovies();
@@ -37,7 +36,9 @@ export default function HomeScreen() {
         const prog = store.progress[first.movieId];
         setMovie(first);
         setEntries(prog?.scenes ?? []);
-        setWeakCount((await loadWeakCues(first.movieId)).length);
+        // v17 口径：角标 = 全影片总和（与底栏 tabBarBadge 同一 store 同一读法；
+        // 角标口径 = 其导航目标 weak 整页的展示口径）
+        setWeakCount(Object.values(store.weakCues).length);
         setState('normal');
       } catch {
         setState('error');
