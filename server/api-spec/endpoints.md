@@ -6,7 +6,7 @@
 #   - 核心端点无鉴权；AsyncStorage 为本地事实源，云端仅镜像
 #   - 导入流程归属按 QA 默认口径 = 本地（v1 口径），待 @pm 随 PRD v0.2 回填终确认
 
-version: 2  # v2: 钉死 sceneIndex 基数（0 基）+ v1 迁移映射规则
+version: 3  # v3: E4 未知 movieId 裁定为 422 M0101（对齐 errors.yaml 单一来源）、409 错误体定形 { code, message, currentVersion }
 
 timeFormat: "ISO 8601（如 2026-12-05T14:30:00+08:00），所有时间字段一律此格式"
 
@@ -117,9 +117,9 @@ endpoints:
       data:
         updatedAt: string
     errors:
-      - 404: movieId 不存在（M0101 字段级）
+      - 422: movieId 无法解析为影片库内条目（字段级 M0101，errors.yaml 单一来源——裁定维持 422，endpoints v2 的 404 表述作废）
       - 422: sceneIndex 越界（P0101）/ passNumber 越界（P0102）/ stageId 非法（P0103）/ weakCueIds 含非法 cue（W0101）
-      - 409: 并发写冲突或镜像版本落后，需拉取最新后重试
+      - 409: 并发写冲突或镜像版本落后，需拉取最新后重试——错误体 { code, message, currentVersion }（非字段级，fields 不适用）
 
   - id: GET /media/{movieId}
     method: GET

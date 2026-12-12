@@ -109,9 +109,13 @@ app.post('/movies/:movieId/progress', async (req, reply) => {
   );
   if (conflict) {
     // 409：并发写冲突 / 镜像版本落后 → 拉取最新后重试（semantic: warning，显式声明）
-    return reply.code(409).send(
-      errorReply(409, '进度写入冲突', { currentVersion: conflict.version }),
-    );
+    // 错误体 { code, message, currentVersion }——409 非字段级错误，fields 不适用
+    // （endpoints.md v3 与 errors.yaml 一致；DEV-2 偏差修正）
+    return reply.code(409).send({
+      code: 409,
+      message: '进度写入冲突',
+      currentVersion: conflict.version,
+    });
   }
   const saved = readProgress(movieId)!;
   return { data: { updatedAt: saved.updatedAt } };

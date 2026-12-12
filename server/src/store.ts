@@ -108,7 +108,11 @@ function summarizeProgress(
 export function loadContent(movieId: string): Movie100LSData | null {
   const file = path.join(DATA_DIR, `${movieId}.100ls.json`);
   if (!fs.existsSync(file)) return null;
-  return JSON.parse(fs.readFileSync(file, 'utf-8')) as Movie100LSData;
+  const raw = JSON.parse(fs.readFileSync(file, 'utf-8')) as Movie100LSData;
+  // v1 内容包 scene.index 为 1 基；契约（endpoints.md）要求 0 基——输出前归一，
+  // 否则 content 与 progress 两端点基址不一致（QA 实测缺陷 @ 39124c4）
+  raw.scenes = raw.scenes.map((s) => ({ ...s, index: s.index - 1 }));
+  return raw;
 }
 
 export function readProgress(movieId: string): ProgressEntry | null {
