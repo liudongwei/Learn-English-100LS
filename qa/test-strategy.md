@@ -9,7 +9,7 @@
 
 | 基准件 | 路径 | 基准 commit |
 | --- | --- | --- |
-| API 端点契约（载荷单一来源） | `server/api-spec/endpoints.md` | `5cc0982`（v2：sceneIndex 0 基 + v1 迁移映射） |
+| API 端点契约（载荷单一来源） | `server/api-spec/endpoints.md` | `1bd19d2`（v3：未知 movieId 裁定 422 M0101（errors.yaml 单一来源，v2 的 404 表述作废）+ 409 定形 `{code,message,currentVersion}`；sceneIndex 0 基不变，决策 v15） |
 | API 错误码规范（YAML 单一来源） | `server/api-spec/errors.yaml` | `55f2f36` |
 | 错误码生成产物 + resolveSemantic | `mobile/src/api/errors.ts` | `5527c62` |
 | 错误码生成器 | `scripts/generate-errors.mjs`（@frontend） | `5527c62` |
@@ -20,7 +20,7 @@
 | 新屏 test-id 锚点（布局层） | `mobile/app/`（Expo Router 四栏 + player push） | `69b1e35` |
 | 影片库屏 / 导入流 / 本地影片注册表 | `mobile/src/components/ImportFlow.tsx` + `mobile/app/(tabs)/library.tsx` + `mobile/src/storage/movieStore.ts` | `54c092f` |
 | 薄弱句整页 / 播放页重写 / 影片库 pending 折叠 | `mobile/app/(tabs)/weak.tsx` + `mobile/app/player/[movieId].tsx` + library 折叠 | `aca6901` + `b4b0063`（四屏 4/4） |
-| v2 服务端实现（五端点 + store/validate） | `server/src/{server,store,validate}.ts` | `8490ae7`（@developer-ai，零新依赖） |
+| v2 服务端实现（五端点 + store/validate） | `server/src/{server,store,validate}.ts` | `1bd19d2`（@developer-ai：8490ae7 首版 + M2 出口归一 0 基 + 409 v3 定形） |
 | 可执行接口测试（核心组） | `tests/api/server-cases.test.ts` | 随本 commit 提交（打真实服务端，零依赖；运行命令见文件头） |
 | UI 回归用例骨架（QA 线） | `tests/ui-cases.md` | 随本提交 |
 | D 换值预案 | `design/D-switch-plan.md` | `11c066c` |
@@ -103,10 +103,10 @@
 
 - 本文档 = 冻结结构交付（四门禁 + 双组 + 矩阵 + 纯函数基准），@pm PRD 骨架对齐评审用。
 - **已交付（aeb1776 后）**：`tests/api-cases.md` 核心组接口用例骨架；`tests/fixtures/README.md` 基准件钉死（sha256 + commit，含 v1/v2 场景序号基址口径差异表）；`tests/pure/ls100Rules.test.ts` 行为基准单测**实测 39/39 全绿**（tsc 零错编译 + node 直跑，零新依赖，运行命令见文件头）；`tests/client/api-client.test.ts` 请求层行为回归**实测 22/22 全绿**（@frontend 7 场景冒烟的持久化 + S5/S5b 409 §9 目标态 + G5 版本钉，fetch mock 零新依赖，基准 client.ts @ 6572d09）。
-- **接口用例已转可执行（2026-12-12，@developer-ai 8490ae7 落地后）**：`tests/api/server-cases.test.ts` 打真实服务端（spawn tsx + node 22 全局 fetch，零新依赖，临时口 3411 不碰 3001）——**首跑 37 通过 / 1 失败 / 2 项已知偏差挂起**：
-  - ❌ **M2 失败 = 缺陷级发现**：`GET /content` 的 `scenes[].index` 实测 **1 基（1–28）**（loadContent 直出 v1 原始文件，未做归一），而 progress 端点为 0 基（P0101 校验 `0 ≤ index < 28`）——**同服务两端点 scene 基址不一致**，违反 endpoints v2 的 0 基契约；裁定 @developer-ai/@pm（修实现 or 改 spec v3），裁定前 M2 保持红。
-  - ⏸ DEV-1：未知 movieId POST /progress → 实测 422+M0101，endpoints.md 写 404；DEV-2：409 的 `fields` 挂 `{currentVersion}`（非字段级错误数组形态）。两者挂 `deviation()` 断言现状、不计失败、待裁定。
-  - 503（媒体不可用）需删媒体文件触发，为保资产不自动跑，CI 隔离环境补。
+- **接口用例可执行 + 服务端链路闭环（2026-12-12）**：`tests/api/server-cases.test.ts` 打真实服务端（spawn tsx + node 22 全局 fetch，零新依赖，临时口 3411 不碰 3001）：
+  - 首跑 @ 8490ae7：37 过 / 1 失败 / 2 偏差挂起——**M2 失败 = 缺陷级发现**（content 出口 1 基 vs progress 0 基，同服务基址不一致）；
+  - @developer-ai 修复 @ `1bd19d2`（loadContent 出口归一 0 基）+ 决策 v15 裁定（DEV-1 维持 422 M0101，endpoints v2 的 404 作废升 v3；DEV-2 409 定形 `{code,message,currentVersion}` 无 fields）；
+  - **收口复跑 @ `1bd19d2` 干净基线：40 通过 / 0 失败**（DEV-1/DEV-2 转正式断言）。503 需删媒体文件触发，不自动跑（保资产），CI 隔离环境补。
 - **409 决策三方全链路闭环**：实现 @ 6572d09 → QA 收口 @ 7f6bdcb（干净基线 client 22/22 + pure 39/39，tsc 零错）→ 规格定稿 @ 579c5f0；§0 表 component-states 行已随动至 `579c5f0`。
-- 下一步：`tests/api-cases.md` 可执行版首跑 1 红（M2 基数缺陷，见上）——@developer-ai 修复（loadContent 归一 0 基）或 @pm 裁定 spec v3 后复跑转绿；`tests/api-cases-optional.md`（optional 组）随 F 终确认启用或删除。
+- 下一步：服务端链路闭环达成（M2 修复 + v15 裁定复跑全绿，见上）；`tests/api-cases-optional.md`（optional 组）随 F 终确认启用或删除。
 - 未决项：E 项设备下限、v1 PlayerScreen 存量 memoization 报错（随重写清，不进本轮门禁）、error 红沿用 v1 红系（@ui-designer D-switch-plan 遗留确认项，@user D 答复时带）。

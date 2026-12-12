@@ -1,8 +1,9 @@
 /**
- * 接口用例可执行版（核心组）——打真实 v2 服务端（@developer-ai @ 8490ae7）
+ * 接口用例可执行版（核心组）——打真实 v2 服务端（@developer-ai 1bd19d2：endpoints v3 + M2 归一 + 409 定形）
  *
- * 锚点：server/src @ 8490ae7（endpoints.md v2 @ 5cc0982 + errors.yaml @ 55f2f36）
+ * 锚点：server/src @ 1bd19d2（endpoints.md v3 @ 1bd19d2，M2 缺陷 @ 39124c4 已修；errors.yaml @ 55f2f36 错误码单一来源）
  * 零依赖：spawn tsx 起服务 + node 22 全局 fetch；数据层断言对 v1 fixture（tests/fixtures 基准件）。
+ * 裁定基线（决策 v15）：DEV-1 维持 422 M0101（endpoints v2 的 404 表述作废）；DEV-2 409 定形 {code,message,currentVersion}（无 fields）——均转正式断言。
  *
  * 运行（仓库 mobile/ 目录编译、根目录执行，同 tests/pure 与 tests/client）：
  *   cd mobile && ./node_modules/.bin/tsc ../tests/api/server-cases.test.ts \
@@ -20,7 +21,6 @@ const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})
 
 let passed = 0;
 let failed = 0;
-let deviations = 0;
 const failures: string[] = [];
 function check(name: string, cond: boolean, detail?: string) {
   if (cond) passed += 1;
@@ -31,14 +31,6 @@ function check(name: string, cond: boolean, detail?: string) {
 }
 function eq<T>(name: string, actual: T, expected: T) {
   check(name, JSON.stringify(actual) === JSON.stringify(expected), `actual=${JSON.stringify(actual)} expected=${JSON.stringify(expected)}`);
-}
-/** 已知偏差（断言现状 + 挂起待裁定，不计失败） */
-function deviation(name: string, cond: boolean, detail?: string) {
-  if (cond) deviations += 1;
-  else {
-    failed += 1;
-    failures.push(`DEV ${name} — ${detail ?? ''}`);
-  }
 }
 
 async function main() {
@@ -137,13 +129,12 @@ async function main() {
     eq('E3-9 全量替换 200', w2.status, 200);
     const g2 = await j('/movies/notting-hill/progress');
     eq('E3-9 回读 weakCueIds=[2]', g2.body.data?.scenes?.[0]?.weakCueIds, [2]);
-    // E3-8 409：旧版本再写
+    // E3-8 409：旧版本再写；v3 定形 { code, message, currentVersion }（顶层，无 fields——决策 v15）
     const c = await j('/movies/notting-hill/progress', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...validBody, version: 0 }) });
     eq('E3-8 409 状态码', c.status, 409);
     eq('E3-8 code=409', c.body?.code, 409);
-    // DEV-2：409 的 currentVersion 挂在 fields（非字段级错误数组形态）——envelope 形态偏差，挂起待裁定
-    deviation('DEV-2 409 payload 现状：fields={currentVersion}（envelope 偏差挂起）',
-      typeof c.body?.fields?.currentVersion === 'number');
+    eq('E3-8 v3 定形：currentVersion 顶层 + 无 fields',
+      [typeof c.body?.currentVersion, c.body && 'fields' in c.body], ['number', false]);
     // 409 后拉取-重试成功
     const latest = await j('/movies/notting-hill/progress');
     const v = latest.body.data?.version ?? 0;
@@ -166,10 +157,9 @@ async function main() {
     eq('E3-6 P0103 stageId 非法', [c.status, c.field, c.fcode], [422, 'stageId', 'P0103']);
     const d = await post422((x) => { x.weakCueIds = [999999]; });
     eq('E3-7 W0101 weakCueIds 非法', [d.status, d.field, d.fcode], [422, 'weakCueIds', 'W0101']);
-    // DEV-1：未知 movieId POST——endpoints.md 写 404，实现 422+M0101（挂起待裁定）
+    // E3-4b：未知 movieId POST——v3 裁定维持 422 + M0101（errors.yaml 单一来源；endpoints v2 的 404 表述作废，决策 v15）
     const e = await j('/movies/unknown-movie/progress', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sceneIndex: 0, passNumber: 1, stageId: 'blind', cueIndex: 0, currentTimeMs: 0, weakCueIds: [] }) });
-    deviation('DEV-1 未知 movieId POST 现状：422+M0101（endpoints.md 写 404，挂起待裁定）',
-      e.status === 422 && e.body?.fields?.[0]?.code === 'M0101');
+    eq('E3-4b 未知 movieId POST 422 + M0101（v3 裁定）', [e.status, e.body?.fields?.[0]?.code], [422, 'M0101']);
   }
 
   // ---- E4 GET /media/{id}（直链 + 24h 过期 + Range 206）----
@@ -195,7 +185,7 @@ async function main() {
   }
 
   // ---- 结果 ----
-  console.log(`server-cases（@ 8490ae7）：${passed} 通过 / ${failed} 失败 / ${deviations} 项已知偏差挂起`);
+  console.log(`server-cases（@ 1bd19d2）：${passed} 通过 / ${failed} 失败`);
   for (const f of failures) console.log(`  FAIL ${f}`);
 
   // 清理：关服务 + 复位测试写入的运行时进度数据（data/progress 不入库）

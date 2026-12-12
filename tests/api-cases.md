@@ -1,11 +1,12 @@
 # 100LS v2 接口用例骨架（核心组）
 
-> 状态：**已转可执行**。可执行版 = `tests/api/server-cases.test.ts`（打真实服务端 @ 8490ae7，零依赖，运行命令见文件头）；本文档 = 断言锚点与口径。
-> **实测首跑结果（8490ae7）：37 通过 / 1 失败 / 2 项已知偏差挂起**——
-> - ❌ **M2 失败 = 实现违反契约（缺陷）**：`GET /content` 的 `scenes[].index` 实测 **1 基（1–28）**（loadContent 直出 v1 原始文件），endpoints v2 声明 0 基；而同服务 progress 端点是 0 基（P0101 校验 0 ≤ index < 28）——**同服务两端点基址不一致**，消费端（content + progress 联用）会差一。裁定 @developer-ai/@pm：修实现（loadContent 归一 0 基）或改 spec（v3 + bump，@ui-designer 展示口径与 @frontend helper 随动）。裁定前 M2 保持红。
-> - ⏸ DEV-1：未知 movieId POST /progress 实测 422+M0101，endpoints.md 写 404（挂起待裁定）。
-> - ⏸ DEV-2：409 的 `fields` 挂 `{currentVersion}`（非字段级错误数组形态，envelope 偏差，挂起待裁定）。
-> 可执行条件（v2 服务端实现后）已满足（`8490ae7`）；503 需删媒体文件触发，不自动跑（保资产），CI 隔离环境补。
+> 状态：**已转可执行，服务端链路闭环全绿**。可执行版 = `tests/api/server-cases.test.ts`（打真实服务端 @ 1bd19d2，零依赖，运行命令见文件头）；本文档 = 断言锚点与口径。
+> **收口结果（@ 1bd19d2 干净基线）：40 通过 / 0 失败**。历史：首跑 @ 8490ae7 为 37 过 / 1 红 / 2 偏差——
+> - ✅ **M2 红 = 缺陷级发现，已修**：`GET /content` 的 `scenes[].index` 实测 1 基（loadContent 直出 v1 文件）vs progress 0 基，同服务基址不一致；@developer-ai `1bd19d2` 在 loadContent 出口归一 0 基修复（数据源形态与契约出口形态分离，归一在服务端做），复跑转绿（决策 v15.1）。
+> - ✅ **DEV-1 裁定（v15.2）：维持 422 + M0101**——错误码体系归 errors.yaml 单一来源，endpoints v2 的 404 表述作废，spec 升 v3（`1bd19d2`）对齐。
+> - ✅ **DEV-2 裁定（v15.3）：409 错误体定形 `{ code, message, currentVersion }`**（顶层键，无 fields；字段级错误数组仅 422 使用）。
+> 契约锚点：endpoints.md **v3 @ `1bd19d2`**（载荷类型对 v2 零变化，@frontend 无需动作）；错误码 = errors.yaml @ 55f2f36。
+> 503 需删媒体文件触发，不自动跑（保资产），CI 隔离环境补。
 > 单一来源：载荷断言 = endpoints.md；错误码/语义档/test-id 后缀 = errors.yaml @ 55f2f36 经 `mobile/src/api/errors.ts` @ 5527c62 导出（`resolveSemantic` / `errorTestSuffix` / `apiErrors` / `fieldErrors`）；不手抄。
 > 覆盖度口径（qa/test-strategy.md §2）：本文件 = 核心组，进分母；optional 组另立 `api-cases-optional.md`，冻结不铺。
 
@@ -46,7 +47,7 @@
 | E3-5 | POST passNumber=0 / 101 | 422 字段级 P0102（同上断言形态） |
 | E3-6 | POST stageId 非法 | 422 字段级 P0103 |
 | E3-7 | POST weakCueIds 含片外 cue | 422 字段级 W0101 |
-| E3-8 | 并发写冲突 | 409；`resolveSemantic(409)` = warning（**显式 YAML 声明，不走 fallback**——G3 断言）；UI test-id `alert--warning--409`。**渲染时机按组件规格 §9（0a2487e）**：自动恢复成功 = 静默（零 alert）、重试仍冲突 = surfaced 一次——机器兜底 = `tests/client` S5/S5b |
+| E3-8 | 并发写冲突 | 409；**错误体 v3 定形（`1bd19d2`，决策 v15.3）= `{ code, message, currentVersion }`**（`currentVersion` 顶层键供客户端拉取-重试；`fields` 仅 422 使用，409 无 fields）；`resolveSemantic(409)` = warning（**显式 YAML 声明，不走 fallback**——G3 断言）；UI test-id `alert--warning--409`。**渲染时机按组件规格 §9（0a2487e）**：自动恢复成功 = 静默（零 alert）、重试仍冲突 = surfaced 一次——机器兜底 = `tests/client` S5/S5b |
 | E3-9 | POST weakCueIds 全量替换语义 | 写 [1,2,3] 再写 [2]，回读 == [2]（幂等全量替换，契约 notes 口径） |
 
 ## E4 `GET /media/{movieId}`（媒体分发）
