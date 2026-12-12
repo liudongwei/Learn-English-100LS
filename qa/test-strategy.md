@@ -62,12 +62,16 @@
 ## 3. 组件 × 状态矩阵（机械生成）
 
 - 来源：`design/component-states.md` 表格（8 组件 × 所列状态）。用例清单**机械解析该文件生成**，不手抄；该文件后续任何 commit 变更，覆盖 diff 随 git diff 算出，缺格补格（决策 v7 采纳 @qa 方案）。
+- **两轨生成规则（2026-12-11 补，防解析器一刀切）**：规格表"状态"列的值分两类维度，解析时必须分流——
+  - **`state` prop 轨**：值 ∈ {loading, empty, error}（通用三态）→ 生成"传 `state` prop 断言渲染"用例；**disabled 例外**——不进 prop（决策 v7 签名），走 `interaction.disabledOpacity` 视觉态断言；
+  - **数据驱动子态轨**：值 ∈ 枚举子态（如场景数字条 current / in-progress / done / upcoming，**非 `state` prop 值，是 normal 态下由数据决定的子态**）→ 生成"构造数据 fixture 使当前场景落在该子态，断言对应 test-id（如 `scene-strip--current`）"用例，**不得写成 `state` prop 断言**；
+  - 判定依据：值 ∈ 通用状态表且 ∈ {loading, empty, error} → prop 轨；值 = disabled → 视觉态轨（opacity 断言）；其余枚举值（current/progress/done/upcoming 等）→ 数据轨。规格新增状态列值按同规则自动归轨，解析器不用改。
 - 断言写法四条：
   1. 两条禁止项 = 负向断言：场景数字条 error 态**仍渲染**（未整条消失）；继续学习卡空态**无占位卡**（视图树断言）；
-  2. 角标双处一致（G6 同源）：同一数据 fixture 下，首页薄弱句入口计数 == 底栏 tab 角标计数，且格式相同；
+  2. 角标双处一致（组件规格第 4 条 / 决策 v7）：同一数据 fixture 下，首页薄弱句入口计数 == 底栏 tab 角标计数，且格式相同；
   3. loading 不布局跳动：骨架占位尺寸断言 == 最终尺寸（数字条 = 5 个灰数字，非 spinner）；
   4. 颜色/语义一律按 G3 查 token 路径。
-- 状态 prop 签名：`state?: 'loading'|'empty'|'error'`，缺省 normal（决策 v7 锁死），用例按该签名组织。
+- 状态 prop 签名：`state?: 'loading'|'empty'|'error'`，缺省 normal（决策 v7 锁死），用例按该签名组织；**disabled 不进 `state` prop**——规格"通用状态"表的 disabled 走 `interaction.disabledOpacity`（视觉态），断言 opacity 值，不生成 prop 用例。
 
 ## 4. UI 回归补充项（E 项配套）
 
