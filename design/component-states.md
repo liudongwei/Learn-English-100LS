@@ -1,4 +1,4 @@
-# 100LS v2 组件状态规格（design spec v1.4）
+# 100LS v2 组件状态规格（design spec v1.5）
 
 > 供 @frontend 一次成型建组件目录；供 @qa 断言状态覆盖。
 > 依据：design/IA-v2.md（0a9763b）+ 16 条需求。色值一律引用 token 语义层（当前 semanticDark，D 项确认后仅换值）。
@@ -50,10 +50,11 @@
 
 ## 4. 薄弱句入口（需求 10）
 
-- **normal**：带计数角标（amber 底、on-accent 字，同底栏角标样式复用）；≥1 条时可点
+- **normal**：带计数角标——**档位 = primary**（v6 原型角标用 accent/主色，非 warning；语义是"计数强调"不是"警告"）；≥1 条时可点。test-id `badge--primary`
 - **empty（0 条）**：灰色、不可点（disabledOpacity），文案"薄弱句本空空如也"——**不显示 0 角标**
 - **loading**：角标骨架圆点；**error**：入口保留但点击后显示错误态列表（`weak-list--error`），入口本身不报错
 - 与底栏"薄弱句"tab 角标**同一数据源同一格式**，两处计数必须一致（@qa 断言项）
+- **⚠️ 实现缺口（ce17a89 实测）**：底栏 tab 角标**尚未实现**（`_layout.tsx` 无 tabBarBadge）——需求 16 原文"薄弱句（独立整页，带计数角标）"，@frontend 下批补；补前 §4 双处同源断言按"单侧存在 + pending 底栏侧"执行
 
 ## 5. "全部对白"抽屉（需求 13）
 
@@ -158,6 +159,22 @@
 - **组件层复用不新造**：`pass-status--{neutral|success|error}`（§7）、`media-switch--{video|audio}` + `media-switch--error`（§8）、`dialog-drawer--neutral` / `dialog-row--{neutral|current}`（§5）——@frontend 本次全部用预定义 id，核验通过（我拉 b4b0063 grep 逐一对过）
 - **三不变按构造**：`switchMedia` 只动 mediaKind——@qa deep equal 断言结构上恒绿，仍保留断言防回归
 - chips 锁定态断言：第 1–3 遍 subtitle chip `disabledOpacity`、第 4 遍起解锁（数据轨：fixture 遍数决定，非 prop）
+
+## 15. 首页（真数据接线后，ce17a89）+ 基础三件套 id 登记
+
+**布局层**（G7 第一层，新增两枚补录）：
+
+| 锚点 | 说明 |
+| --- | --- |
+| `home--root` / `home--continue-card` / `home--breakpoint-row` / `home--weak-entry` | v1.2 已录 |
+| `home--scene-info-row` | **补录**：五层之③，场景信息行（数字条上方） |
+| `home--scene-strip` | **补录**：五层之④容器；四态子锚点归组件层 `scene-strip--*`（§3） |
+
+**组件层（真数据态）**：
+- `continue-card--{normal|loading|empty|error}`：normal 态含 stage 徽章（stage 由 passNumber 推导，纯函数 §14 既定）
+- `breakpoint-row--neutral`：真数据下两组信息（本遍位置 / 已刷遍数）分开展示断言可测
+- **`badge--{tier}`（基础三件套之一，Badge 组件）**：`badge--primary` / `badge--warning` / `badge--error` / `badge--neutral`——**⚠️ @frontend ce17a89 首页角标用了 `badge--warning`，与 §4 裁定的 `badge--primary` 不符**：角标语义是"计数强调"（v6 原型 accent 色），不是"警告"。D 换值后 primary=琥珀橙、warning=琥珀黄会同色相但路径不同（v8），路径错了断言就错——请改 `tier="primary"` 一处。
+- `alert--{tier}[--{code}|--field-xxx]` / `toast--{tier}[--{code}]`：基础三件套之二三，id 由组件 props 派生（Alert/Toast.tsx 实测已按决策 v1 格式实现，登记入册）
 
 ---
 
